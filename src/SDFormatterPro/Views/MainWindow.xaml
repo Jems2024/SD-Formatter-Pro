@@ -177,7 +177,7 @@
                 <!-- Gap -->
                 <ColumnDefinition Width="20" />
                 <!-- Right: Summary & Action Panel -->
-                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="360" />
             </Grid.ColumnDefinitions>
 
             <!-- LEFT: Device Grid Section -->
@@ -312,7 +312,7 @@
 
             <!-- RIGHT: Summary & Configuration Panel -->
             <Border Grid.Column="2" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
-                    BorderThickness="1" CornerRadius="16" Padding="20" Effect="{StaticResource EffectSoftCardShadow}">
+                    BorderThickness="1" CornerRadius="16" Padding="18,16" Effect="{StaticResource EffectSoftCardShadow}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -321,7 +321,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- Summary Header -->
-                    <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                    <StackPanel Grid.Row="0" Margin="0,0,0,12">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"
                                   Fill="{StaticResource BrushPrimary}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -333,21 +333,21 @@
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <!-- Metrics Cards -->
-                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
                                 <Grid>
                                     <TextBlock Text="Total detectadas" FontSize="13" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding TotalDetectedCount}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Right" />
                                 </Grid>
                             </Border>
 
-                            <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                            <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
                                 <Grid>
                                     <TextBlock Text="Tarjetas seleccionadas" FontSize="13" FontWeight="SemiBold" Foreground="#1E40AF" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding SelectedCount}" FontSize="18" FontWeight="ExtraBold" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Right" />
                                 </Grid>
                             </Border>
 
-                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,16">
+                            <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
                                 <Grid>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Unidades excluidas" FontSize="13" Foreground="{StaticResource BrushNavySecondary}" />
@@ -357,38 +357,44 @@
                                 </Grid>
                             </Border>
 
-                            <Rectangle Height="1" Fill="#E2E8F0" Margin="0,0,0,16" />
+                            <Rectangle Height="1" Fill="#E2E8F0" Margin="0,0,0,12" />
 
                             <!-- Output File System Selection -->
                             <TextBlock Text="Formato de salida" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,8" />
-                            <Grid Margin="0,0,0,14" IsEnabled="{Binding CanChangeOptions}">
+                            <Grid Margin="0,0,0,12" IsEnabled="{Binding CanChangeOptions}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <!-- Radio Buttons styled as segment pills -->
-                                <RadioButton Content="AUTO" GroupName="FsGroup" HorizontalAlignment="Stretch" Margin="0,0,4,0"
+                                <!-- Radio Buttons styled as modern segmented pills -->
+                                <RadioButton Grid.Column="0" Content="AUTO" GroupName="FsGroup"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             Margin="0,0,4,0"
                                              IsChecked="{Binding IsAutoFsSelected, Mode=TwoWay}" />
 
-                                <RadioButton Content="exFAT" GroupName="FsGroup" HorizontalAlignment="Stretch" Margin="2,0,2,0"
+                                <RadioButton Grid.Column="1" Content="exFAT" GroupName="FsGroup"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             Margin="2,0,2,0"
                                              IsChecked="{Binding IsExFatFsSelected, Mode=TwoWay}" />
 
-                                <RadioButton Content="FAT32" GroupName="FsGroup" HorizontalAlignment="Stretch" Margin="4,0,0,0"
+                                <RadioButton Grid.Column="2" Content="FAT32" GroupName="FsGroup"
+                                             Style="{StaticResource SegmentedRadioButtonStyle}"
+                                             Margin="4,0,0,0"
                                              IsChecked="{Binding IsFat32FsSelected, Mode=TwoWay}" />
                             </Grid>
 
                             <!-- Quick Format CheckBox -->
                             <CheckBox Content="Formato rápido" IsChecked="{Binding IsQuickFormat, Mode=TwoWay}"
                                       IsEnabled="{Binding CanChangeOptions}"
-                                      Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,14" />
+                                      Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12" />
 
                             <!-- Volume Label input -->
                             <TextBlock Text="Etiqueta de volumen" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,6" />
                             <TextBox Text="{Binding VolumeLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      IsEnabled="{Binding CanChangeOptions}"
-                                     Padding="10,8" FontSize="13" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" Margin="0,0,0,16" />
+                                     Padding="10,6" FontSize="13" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" Margin="0,0,0,12" />
 
                             <!-- Overall Progress Section (During formatting) -->
                             <StackPanel Margin="0,0,0,16">
