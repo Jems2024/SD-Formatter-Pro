@@ -78,9 +78,11 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "[4/4] Production Build Complete!" -ForegroundColor Green
 $installerFile = Get-Item "dist\installer\SDFormatterPro_Setup_v1.0.0.exe"
+Copy-Item $installerFile.FullName "SDFormatterPro_Setup_v1.0.0.exe" -Force
 $sizeMb = [math]::Round($installerFile.Length / 1MB, 2)
 Write-Host "----------------------------------------------------------" -ForegroundColor Cyan
-Write-Host ("Installer executable: " + $installerFile.FullName) -ForegroundColor White
+Write-Host ("Installer (Root):     " + (Get-Item "SDFormatterPro_Setup_v1.0.0.exe").FullName) -ForegroundColor White
+Write-Host ("Installer (dist):     " + $installerFile.FullName) -ForegroundColor White
 Write-Host ("Installer size:       " + $sizeMb + " MB") -ForegroundColor White
 Write-Host ("Standalone binary:    " + (Get-Item "dist\publish\SDFormatterPro.exe").FullName) -ForegroundColor White
 Write-Host "----------------------------------------------------------" -ForegroundColor Cyan

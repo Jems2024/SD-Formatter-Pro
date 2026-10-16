@@ -4,6 +4,7 @@ obj/
 dist/
 release/
 TestResults/
+*.exe
 
 ## Visual Studio & JetBrains IDE files
 .vs/
