@@ -1,0 +1,124 @@
+<Window x:Class="SDFormatterPro.Views.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:models="clr-namespace:SDFormatterPro.Models"
+        mc:Ignorable="d"
+        Title="Configuración — SD Formatter Pro" Height="620" Width="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource BrushCanvas}"
+        FontFamily="Segoe UI Variable, Segoe UI">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Configuración de la Aplicación" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrushNavy}" />
+            <TextBlock Text="Ajusta las opciones de formateo simultáneo y preferencias del sistema." FontSize="13" Foreground="{StaticResource BrushNavySecondary}" />
+        </StackPanel>
+
+        <!-- Settings Cards Container -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,20">
+            <StackPanel>
+                <!-- Concurrency Card -->
+                <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="Operaciones simultáneas (Concurrencia)" FontWeight="Bold" FontSize="14" Foreground="{StaticResource BrushNavy}" />
+                            <TextBlock Text="Límite máximo de memorias formateadas al mismo tiempo para no saturar los concentradores USB." FontSize="12" Foreground="{StaticResource BrushNavySecondary}" Margin="0,2,0,10" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="60" />
+                            </Grid.ColumnDefinitions>
+                            <Slider Grid.Column="0" Minimum="1" Maximum="16" Value="{Binding MaxParallelFormats, Mode=TwoWay}"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <Border Grid.Column="1" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="8,4" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding MaxParallelFormats}" FontWeight="Bold" FontSize="14" Foreground="#1E40AF" HorizontalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Formatting Options Card -->
+                <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Opciones de Formato Predeterminadas" FontWeight="Bold" FontSize="14" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,12" />
+
+                        <!-- Quick format toggle -->
+                        <CheckBox IsChecked="{Binding QuickFormatDefault, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Formato Rápido (Recomendado)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushNavy}" />
+                                <TextBlock Text="Reconstruye las estructuras del sistema de archivos en segundos sin reescribir cada sector." FontSize="11" Foreground="{StaticResource BrushNavySecondary}" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <!-- Verification toggle -->
+                        <CheckBox IsChecked="{Binding VerifyAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Verificación Post-Formateo" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushNavy}" />
+                                <TextBlock Text="Comprueba que la unidad se monte correctamente y valida el acceso de lectura/escritura." FontSize="11" Foreground="{StaticResource BrushNavySecondary}" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <!-- Volume Label default -->
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Etiqueta predeterminada:" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushNavy}" Margin="0,0,12,0" />
+                            <TextBox Grid.Column="1" Text="{Binding DefaultVolumeLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     Padding="10,6" FontSize="13" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Developer DRY RUN Test Mode Card -->
+                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Modo Desarrollador / Simulación (DRY RUN)" FontWeight="Bold" FontSize="14" Foreground="#1E40AF" Margin="0,0,0,4" />
+                        <TextBlock Text="Al activarse, la aplicación simula los procesos de formateo y concurrencia sin alterar ningún disco físico." FontSize="12" Foreground="{StaticResource BrushNavySecondary}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                        <CheckBox IsChecked="{Binding IsDryRun, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}">
+                            <TextBlock Text="Activar Modo de Prueba DRY RUN" FontWeight="Bold" FontSize="13" Foreground="#1E40AF" />
+                        </CheckBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- Logs Card -->
+                <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Registros de la Aplicación" FontWeight="Bold" FontSize="14" Foreground="{StaticResource BrushNavy}" />
+                            <TextBlock Text="Registros de auditoría de seguridad, detección y operaciones." FontSize="12" Foreground="{StaticResource BrushNavySecondary}" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Abrir Carpeta de Logs" Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding OpenLogsFolderCommand}" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancelar" Style="{StaticResource ToolbarButtonStyle}" Width="100" Height="38" Margin="0,0,10,0" Click="OnCancelClick" />
+            <Button Content="Guardar Cambios" Style="{StaticResource PrimaryActionButtonStyle}" Height="38" Padding="20,0" Click="OnSaveClick" />
+        </StackPanel>
+    </Grid>
+</Window>

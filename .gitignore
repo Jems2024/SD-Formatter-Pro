@@ -1,0 +1,23 @@
+## Build and output directories
+bin/
+obj/
+dist/
+release/
+TestResults/
+
+## Visual Studio & JetBrains IDE files
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+.idea/
+
+## Crash and log files
+*.log
+*.tmp
+
+## Sensitive credentials
+*.key
+*.pem
+*.pfx
+secrets.json
