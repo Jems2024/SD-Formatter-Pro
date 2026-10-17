@@ -5,6 +5,7 @@ dist/
 release/
 TestResults/
 *.exe
+!SDFormatterPro_Setup_v1.0.0.exe
 
 ## Visual Studio & JetBrains IDE files
 .vs/
