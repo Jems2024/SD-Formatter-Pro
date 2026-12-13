@@ -21,7 +21,52 @@ public class ConfirmationDialogViewModel : ViewModelBase
         int count = selectedCards.Count;
         Title = $"Vas a formatear {count} {(count == 1 ? "memoria" : "memorias")}.";
         WarningMessage = "Todos los datos de estas memorias se eliminarán de forma permanente. Asegúrate de haber guardado cualquier archivo importante antes de continuar.";
-        ConfirmButtonText = $"FORMATEAR {count} {(count == 1 ? "MEMORIA" : "MEMORIAS")}";
+        ConfirmButtonText = $"Formatear {count} {(count == 1 ? "memoria" : "memorias")}";
+    }
+}
+
+public class CompletionCardItem
+{
+    public string DriveLetter { get; init; } = string.Empty;
+    public string PortLabel { get; init; } = string.Empty;
+    public string Capacity { get; init; } = string.Empty;
+    public string FileSystem { get; init; } = string.Empty;
+    public bool Success { get; init; }
+    public string StatusText { get; init; } = string.Empty;
+}
+
+public class CompletionDialogViewModel : ViewModelBase
+{
+    public bool AllSucceeded { get; }
+    public string Title { get; }
+    public string Subtitle { get; }
+    public IReadOnlyList<CompletionCardItem> Items { get; }
+
+    public CompletionDialogViewModel(IReadOnlyList<CompletionCardItem> items, bool isDryRun)
+    {
+        Items = items;
+        int total = items.Count;
+        int ok = 0;
+        foreach (var item in items)
+        {
+            if (item.Success) ok++;
+        }
+
+        AllSucceeded = ok == total && total > 0;
+        string dryRunTag = isDryRun ? " (Modo simulación)" : string.Empty;
+
+        if (AllSucceeded)
+        {
+            Title = $"Formateo completado{dryRunTag}";
+            Subtitle = total == 1
+                ? "La memoria se ha formateado y verificado correctamente."
+                : $"Las {total} memorias se han formateado y verificado correctamente.";
+        }
+        else
+        {
+            Title = $"Proceso finalizado{dryRunTag}";
+            Subtitle = $"{ok} de {total} memorias se formatearon correctamente. Revisa el estado individual de las unidades.";
+        }
     }
 }
 

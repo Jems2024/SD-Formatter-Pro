@@ -6,11 +6,33 @@ namespace SDFormatterPro.ViewModels;
 
 public class DeviceCardViewModel : ViewModelBase
 {
-    private readonly DeviceInfo _device;
+    private DeviceInfo _device;
     private bool _isSelected;
     private FormatJobStatus _jobStatus = FormatJobStatus.Idle;
     private double _progressPercentage;
     private string _progressStepMessage = string.Empty;
+
+    private static readonly Brush BrushAppleBlue = FreezeBrush("#0071E3");
+    private static readonly Brush BrushAppleBlueTint = FreezeBrush("#F0F7FF");
+    private static readonly Brush BrushAppleGreen = FreezeBrush("#167928");
+    private static readonly Brush BrushAppleGreenBorder = FreezeBrush("#28CD41");
+    private static readonly Brush BrushAppleGreenTint = FreezeBrush("#EAFBF0");
+    private static readonly Brush BrushAppleAmber = FreezeBrush("#A85D00");
+    private static readonly Brush BrushAppleAmberTint = FreezeBrush("#FFF7EB");
+    private static readonly Brush BrushAppleRed = FreezeBrush("#C4231A");
+    private static readonly Brush BrushAppleRedBorder = FreezeBrush("#FF3B30");
+    private static readonly Brush BrushAppleRedTint = FreezeBrush("#FFF0EF");
+    private static readonly Brush BrushNeutralText = FreezeBrush("#6E6E73");
+    private static readonly Brush BrushNeutralTint = FreezeBrush("#F2F2F7");
+    private static readonly Brush BrushHairlineBorder = FreezeBrush("#E5E5EA");
+    private static readonly Brush BrushMutedSurface = FreezeBrush("#FAFAFC");
+
+    private static Brush FreezeBrush(string hex)
+    {
+        var brush = (SolidColorBrush)new BrushConverter().ConvertFrom(hex)!;
+        brush.Freeze();
+        return brush;
+    }
 
     public DeviceInfo Device => _device;
 
@@ -28,11 +50,60 @@ public class DeviceCardViewModel : ViewModelBase
     public string VolumeLabel => string.IsNullOrEmpty(_device.VolumeLabel) ? "(Sin etiqueta)" : _device.VolumeLabel;
     public string Capacity => _device.CapacityFormatted;
     public string FileSystem => _device.CurrentFileSystem;
-    public string Model => string.IsNullOrEmpty(_device.Model) ? "Almacenamiento Flash" : _device.Model;
+    public string Model => string.IsNullOrEmpty(_device.Model) ? "Memoria SD" : _device.Model;
     public DeviceType DetectedType => _device.DetectedType;
     public bool IsSafeToFormat => _device.IsSafeToFormat;
     public bool IsWriteProtected => _device.IsWriteProtected;
     public bool IsEmptySlot => _device.IsEmptyReaderSlot;
+
+    public void UpdateDeviceSnapshot(DeviceInfo freshDevice)
+    {
+        _device = freshDevice;
+
+        if (!_device.IsSafeToFormat || _device.IsWriteProtected || _device.IsEmptyReaderSlot)
+        {
+            _isSelected = false;
+        }
+
+        OnPropertyChanged(nameof(Device));
+        OnPropertyChanged(nameof(PortNumber));
+        OnPropertyChanged(nameof(PortLabel));
+        OnPropertyChanged(nameof(DriveLetter));
+        OnPropertyChanged(nameof(VolumeLabel));
+        OnPropertyChanged(nameof(Capacity));
+        OnPropertyChanged(nameof(FileSystem));
+        OnPropertyChanged(nameof(Model));
+        OnPropertyChanged(nameof(DetectedType));
+        OnPropertyChanged(nameof(IsSafeToFormat));
+        OnPropertyChanged(nameof(IsWriteProtected));
+        OnPropertyChanged(nameof(IsEmptySlot));
+        OnPropertyChanged(nameof(IsSelected));
+        OnPropertyChanged(nameof(StatusDisplayMessage));
+        OnPropertyChanged(nameof(StatusBrush));
+        OnPropertyChanged(nameof(StatusBackgroundBrush));
+        OnPropertyChanged(nameof(CardBorderBrush));
+        OnPropertyChanged(nameof(CardBackgroundBrush));
+    }
+
+    public void MarkCompleted(string newFileSystem, string newVolumeLabel, bool isDryRun)
+    {
+        if (!string.IsNullOrWhiteSpace(newFileSystem))
+        {
+            _device.CurrentFileSystem = newFileSystem;
+            OnPropertyChanged(nameof(FileSystem));
+        }
+
+        if (!string.IsNullOrWhiteSpace(newVolumeLabel))
+        {
+            _device.VolumeLabel = newVolumeLabel;
+            OnPropertyChanged(nameof(VolumeLabel));
+        }
+
+        ProgressPercentage = 100;
+        ProgressStepMessage = isDryRun ? "✓ Formateada (Simulación)" : "✓ Formateada";
+        JobStatus = FormatJobStatus.Completed;
+        IsSelected = false;
+    }
 
     public bool IsSelected
     {
@@ -61,10 +132,12 @@ public class DeviceCardViewModel : ViewModelBase
             if (SetProperty(ref _jobStatus, value))
             {
                 OnPropertyChanged(nameof(IsFormattingActive));
+                OnPropertyChanged(nameof(IsCompleted));
                 OnPropertyChanged(nameof(StatusDisplayMessage));
                 OnPropertyChanged(nameof(StatusBrush));
                 OnPropertyChanged(nameof(StatusBackgroundBrush));
                 OnPropertyChanged(nameof(CardBorderBrush));
+                OnPropertyChanged(nameof(CardBackgroundBrush));
             }
         }
     }
@@ -74,6 +147,8 @@ public class DeviceCardViewModel : ViewModelBase
         _jobStatus == FormatJobStatus.Preparing ||
         _jobStatus == FormatJobStatus.Formatting ||
         _jobStatus == FormatJobStatus.Verifying;
+
+    public bool IsCompleted => _jobStatus == FormatJobStatus.Completed;
 
     public double ProgressPercentage
     {
@@ -97,7 +172,11 @@ public class DeviceCardViewModel : ViewModelBase
     {
         get
         {
-            if (IsFormattingActive || _jobStatus == FormatJobStatus.Completed || _jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected)
+            if (IsFormattingActive ||
+                _jobStatus == FormatJobStatus.Completed ||
+                _jobStatus == FormatJobStatus.Failed ||
+                _jobStatus == FormatJobStatus.Disconnected ||
+                _jobStatus == FormatJobStatus.Cancelled)
             {
                 return string.IsNullOrEmpty(_progressStepMessage) ? _jobStatus.ToString() : _progressStepMessage;
             }
@@ -110,17 +189,18 @@ public class DeviceCardViewModel : ViewModelBase
     {
         get
         {
-            if (_jobStatus == FormatJobStatus.Completed) return Brushes.ForestGreen;
-            if (_jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected) return Brushes.Crimson;
-            if (IsFormattingActive) return (Brush)new BrushConverter().ConvertFrom("#2563eb")!;
+            if (_jobStatus == FormatJobStatus.Completed) return BrushAppleGreen;
+            if (_jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected) return BrushAppleRed;
+            if (_jobStatus == FormatJobStatus.Cancelled) return BrushAppleAmber;
+            if (IsFormattingActive) return BrushAppleBlue;
 
             return _device.SafetyStatus switch
             {
-                DeviceSafetyStatus.SafeRemovable => (Brush)new BrushConverter().ConvertFrom("#10b981")!, // Emerald green
-                DeviceSafetyStatus.WriteProtected => (Brush)new BrushConverter().ConvertFrom("#f59e0b")!, // Amber
-                DeviceSafetyStatus.RequiresReview => (Brush)new BrushConverter().ConvertFrom("#f59e0b")!,
-                DeviceSafetyStatus.EmptySlot => Brushes.DarkGray,
-                _ => (Brush)new BrushConverter().ConvertFrom("#ef4444")! // Red for protected/unsafe
+                DeviceSafetyStatus.SafeRemovable => BrushNeutralText,
+                DeviceSafetyStatus.WriteProtected => BrushAppleAmber,
+                DeviceSafetyStatus.RequiresReview => BrushAppleAmber,
+                DeviceSafetyStatus.EmptySlot => BrushNeutralText,
+                _ => BrushAppleRed
             };
         }
     }
@@ -129,17 +209,18 @@ public class DeviceCardViewModel : ViewModelBase
     {
         get
         {
-            if (_jobStatus == FormatJobStatus.Completed) return (Brush)new BrushConverter().ConvertFrom("#ecfdf5")!;
-            if (_jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected) return (Brush)new BrushConverter().ConvertFrom("#fef2f2")!;
-            if (IsFormattingActive) return (Brush)new BrushConverter().ConvertFrom("#eff6ff")!;
+            if (_jobStatus == FormatJobStatus.Completed) return BrushAppleGreenTint;
+            if (_jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected) return BrushAppleRedTint;
+            if (_jobStatus == FormatJobStatus.Cancelled) return BrushAppleAmberTint;
+            if (IsFormattingActive) return BrushAppleBlueTint;
 
             return _device.SafetyStatus switch
             {
-                DeviceSafetyStatus.SafeRemovable => (Brush)new BrushConverter().ConvertFrom("#ecfdf5")!,
-                DeviceSafetyStatus.WriteProtected => (Brush)new BrushConverter().ConvertFrom("#fffbeb")!,
-                DeviceSafetyStatus.RequiresReview => (Brush)new BrushConverter().ConvertFrom("#fffbeb")!,
-                DeviceSafetyStatus.EmptySlot => (Brush)new BrushConverter().ConvertFrom("#f8fafc")!,
-                _ => (Brush)new BrushConverter().ConvertFrom("#fef2f2")!
+                DeviceSafetyStatus.SafeRemovable => BrushNeutralTint,
+                DeviceSafetyStatus.WriteProtected => BrushAppleAmberTint,
+                DeviceSafetyStatus.RequiresReview => BrushAppleAmberTint,
+                DeviceSafetyStatus.EmptySlot => BrushNeutralTint,
+                _ => BrushAppleRedTint
             };
         }
     }
@@ -148,12 +229,12 @@ public class DeviceCardViewModel : ViewModelBase
     {
         get
         {
-            if (IsFormattingActive) return (Brush)new BrushConverter().ConvertFrom("#2563eb")!;
-            if (_jobStatus == FormatJobStatus.Completed) return (Brush)new BrushConverter().ConvertFrom("#10b981")!;
-            if (_jobStatus == FormatJobStatus.Failed) return (Brush)new BrushConverter().ConvertFrom("#ef4444")!;
-            if (_isSelected) return (Brush)new BrushConverter().ConvertFrom("#2563eb")!;
+            if (IsFormattingActive) return BrushAppleBlue;
+            if (_jobStatus == FormatJobStatus.Completed) return _isSelected ? BrushAppleBlue : BrushAppleGreenBorder;
+            if (_jobStatus == FormatJobStatus.Failed || _jobStatus == FormatJobStatus.Disconnected) return BrushAppleRedBorder;
+            if (_isSelected) return BrushAppleBlue;
 
-            return (Brush)new BrushConverter().ConvertFrom("#e2e8f0")!; // Slate light border
+            return BrushHairlineBorder;
         }
     }
 
@@ -161,8 +242,7 @@ public class DeviceCardViewModel : ViewModelBase
     {
         get
         {
-            if (_isSelected) return (Brush)new BrushConverter().ConvertFrom("#ffffff")!;
-            if (!_device.IsSafeToFormat) return (Brush)new BrushConverter().ConvertFrom("#f8fafc")!;
+            if (!_device.IsSafeToFormat) return BrushMutedSurface;
             return Brushes.White;
         }
     }

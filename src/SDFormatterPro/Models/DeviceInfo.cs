@@ -38,6 +38,16 @@ public class DeviceInfo
         return $"{PhysicalDiskNumber}|{CapacityBytes}|{DriveLetter}|{SerialNumber}|{Model}".Trim();
     }
 
+    // Hardware identity key invariant to filesystem formatting overhead changes
+    public string GetHardwareKey()
+    {
+        long halfGigBucket = CapacityBytes > 0
+            ? (long)Math.Round(CapacityBytes / (512.0 * 1024 * 1024))
+            : 0;
+        string cleanDrive = DriveLetter.TrimEnd('\\').ToUpperInvariant();
+        return $"{PhysicalDiskNumber}|{cleanDrive}|{halfGigBucket}|{SerialNumber}|{Model}".Trim();
+    }
+
     public static string FormatBytes(long bytes)
     {
         if (bytes <= 0) return "0 GB";

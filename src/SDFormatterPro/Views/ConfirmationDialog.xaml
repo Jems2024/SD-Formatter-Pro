@@ -4,46 +4,47 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Confirmación de Formateo" Height="480" Width="520"
+        Title="Confirmar formateo" Height="440" Width="460"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{StaticResource BrushCanvas}"
-        FontFamily="Segoe UI Variable, Segoe UI">
+        FontFamily="{StaticResource AppleFontText}">
 
-    <Grid Margin="24">
+    <Grid Margin="26,24,26,22">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header with Warning Icon -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
-            <Border Width="44" Height="44" CornerRadius="22" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" Margin="0,0,16,0">
-                <!-- Exclamation Alert Glyph -->
-                <Path Data="M12,2 L1,21 L23,21 Z M12,8 L12,14 M12,17 L12,18" 
-                      Stroke="#DC2626" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+        <!-- Minimalist Centered Warning Header -->
+        <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,0,0,16">
+            <Border Width="48" Height="48" CornerRadius="24" Background="#FFF0EF" HorizontalAlignment="Center" Margin="0,0,0,12">
+                <Path Data="M12,3 L2,20 L22,20 Z M12,9 L12,14 M12,17 L12,17.8"
+                      Stroke="#FF3B30" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                       HorizontalAlignment="Center" VerticalAlignment="Center" Width="20" Height="20" Stretch="Uniform" />
             </Border>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource BrushNavy}" />
-                <TextBlock Text="Acción destructiva de datos" FontSize="13" Foreground="#DC2626" FontWeight="SemiBold" />
-            </StackPanel>
+
+            <TextBlock Text="{Binding Title}"
+                       FontFamily="{StaticResource AppleFontDisplay}"
+                       FontSize="18.5" FontWeight="SemiBold"
+                       Foreground="{StaticResource BrushNavy}"
+                       HorizontalAlignment="Center" TextAlignment="Center" />
+
+            <TextBlock Text="{Binding WarningMessage}"
+                       FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}"
+                       TextWrapping="Wrap" TextAlignment="Center"
+                       MaxWidth="380" Margin="0,5,0,0" />
         </StackPanel>
 
-        <!-- Warning Callout Box -->
-        <Border Grid.Row="1" Background="#FEF2F2" BorderBrush="#FCA5A5" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,16">
-            <TextBlock Text="{Binding WarningMessage}" FontSize="13" Foreground="#991B1B" TextWrapping="Wrap" LineHeight="18" />
-        </Border>
-
-        <!-- Selected Devices List (Card summary) -->
-        <Border Grid.Row="2" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,0,20">
+        <!-- Selected Devices List -->
+        <Border Grid.Row="1" Background="{StaticResource BrushSurface}"
+                BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                CornerRadius="14" Padding="6" Margin="0,0,0,18">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding SelectedCards}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="10,8">
+                            <Border BorderBrush="#F2F2F7" BorderThickness="0,0,0,1" Padding="10,8">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -51,21 +52,19 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- Drive Letter badge -->
-                                    <Border Grid.Column="0" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding DriveLetter}" FontWeight="Bold" Foreground="#1E40AF" FontSize="13" />
+                                    <Border Grid.Column="0" Background="#F0F7FF" CornerRadius="6" Padding="7,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DriveLetter}" FontWeight="SemiBold" Foreground="{StaticResource BrushPrimary}" FontSize="12" />
                                     </Border>
 
-                                    <!-- Model & Port -->
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Model}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushNavy}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Model}" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding PortLabel}" FontSize="11" Foreground="{StaticResource BrushNavySecondary}" />
                                     </StackPanel>
 
-                                    <!-- Capacity -->
-                                    <Border Grid.Column="2" Background="#F1F5F9" CornerRadius="4" Padding="8,2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Capacity}" FontWeight="Bold" FontSize="13" Foreground="{StaticResource BrushNavy}" />
-                                    </Border>
+                                    <TextBlock Grid.Column="2" Text="{Binding Capacity}"
+                                               FontFamily="{StaticResource AppleFontDisplay}"
+                                               FontWeight="SemiBold" FontSize="12.5"
+                                               Foreground="{StaticResource BrushNavy}" VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -75,33 +74,35 @@
         </Border>
 
         <!-- Confirmation Action Buttons -->
-        <Grid Grid.Row="3">
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1.6*" />
             </Grid.ColumnDefinitions>
 
             <Button Grid.Column="0" Content="Cancelar" Style="{StaticResource ToolbarButtonStyle}"
-                    Height="44" Click="OnCancelClick" />
+                    Height="42" Click="OnCancelClick" />
 
             <Button Grid.Column="2" Content="{Binding ConfirmButtonText}"
-                    Background="#DC2626" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13"
-                    BorderThickness="0" Cursor="Hand" Click="OnConfirmClick">
+                    Background="#FF3B30" Foreground="#FFFFFF"
+                    FontFamily="{StaticResource AppleFontDisplay}"
+                    FontWeight="SemiBold" FontSize="13.5"
+                    Height="42" BorderThickness="0" Cursor="Hand" Click="OnConfirmClick">
                 <Button.Style>
                     <Style TargetType="Button">
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="8">
+                                    <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="14">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="border" Property="Background" Value="#B91C1C" />
+                                            <Setter TargetName="border" Property="Background" Value="#E03026" />
                                         </Trigger>
                                         <Trigger Property="IsPressed" Value="True">
-                                            <Setter TargetName="border" Property="Background" Value="#991B1B" />
+                                            <Setter TargetName="border" Property="Background" Value="#C4231A" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>

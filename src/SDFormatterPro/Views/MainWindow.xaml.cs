@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Interop;
-using SDFormatterPro.Models;
 using SDFormatterPro.ViewModels;
 
 namespace SDFormatterPro.Views;
@@ -18,6 +17,8 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        ApplyComfortableWindowBounds();
+
         _viewModel = viewModel;
         DataContext = _viewModel;
 
@@ -26,6 +27,12 @@ public partial class MainWindow : Window
         {
             var dialog = new ConfirmationDialog(vm) { Owner = this };
             return dialog.ShowDialog();
+        };
+
+        _viewModel.RequestCompletionDialog = vm =>
+        {
+            var dialog = new CompletionDialog(vm) { Owner = this };
+            dialog.ShowDialog();
         };
 
         _viewModel.RequestSettingsDialog = vm =>
@@ -42,6 +49,25 @@ public partial class MainWindow : Window
 
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
+    }
+
+    private void ApplyComfortableWindowBounds()
+    {
+        Rect workArea = SystemParameters.WorkArea;
+
+        // Keep window compact (~76-78% max of work area) so it never looks oversized on scaled DPI displays
+        double targetWidth = Math.Min(1060, Math.Floor(workArea.Width * 0.78));
+        double targetHeight = Math.Min(650, Math.Floor(workArea.Height * 0.76));
+
+        Width = Math.Max(MinWidth, Math.Min(targetWidth, workArea.Width - 40));
+        Height = Math.Max(MinHeight, Math.Min(targetHeight, workArea.Height - 60));
+
+        // Center horizontally and place comfortably below top screen edge (slightly lower than geometric center)
+        double freeHorizontal = Math.Max(0, workArea.Width - Width);
+        double freeVertical = Math.Max(0, workArea.Height - Height);
+
+        Left = workArea.Left + Math.Round(freeHorizontal * 0.50);
+        Top = workArea.Top + Math.Round(Math.Max(Math.Min(72, freeVertical * 0.50), freeVertical * 0.56));
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)

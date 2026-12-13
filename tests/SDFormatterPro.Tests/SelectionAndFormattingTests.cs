@@ -226,4 +226,58 @@ public class SelectionAndFormattingTests
         Assert.False(result.Success);
         Assert.Contains("desconectado", result.ErrorMessage, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void DeviceCardViewModel_CompletedState_PersistsAcrossDeviceSnapshotRefresh()
+    {
+        var initialSd = new DeviceInfo
+        {
+            PortNumber = 1,
+            DriveLetter = "E:",
+            IsRemovable = true,
+            BusType = "USB",
+            PhysicalDiskNumber = 2,
+            CapacityBytes = 67108864000L,
+            CapacityFormatted = "62.5 GB",
+            CurrentFileSystem = "FAT32",
+            IsSafeToFormat = true,
+            SafetyStatus = DeviceSafetyStatus.SafeRemovable,
+            SafetyMessage = "Lista para formatear"
+        };
+
+        var cardVm = new DeviceCardViewModel(initialSd);
+        Assert.Equal("Lista para formatear", cardVm.StatusDisplayMessage);
+
+        // Mark completed after formatting to exFAT
+        cardVm.MarkCompleted("exFAT", "SD_CARD", isDryRun: false);
+        Assert.Equal(FormatJobStatus.Completed, cardVm.JobStatus);
+        Assert.Equal("✓ Formateada", cardVm.StatusDisplayMessage);
+        Assert.Equal("exFAT", cardVm.FileSystem);
+        Assert.False(cardVm.IsSelected);
+
+        // Simulate 3-second auto-refresh returning a fresh DeviceInfo snapshot with "Lista para formatear"
+        var refreshedSnapshot = new DeviceInfo
+        {
+            PortNumber = 1,
+            DriveLetter = "E:",
+            IsRemovable = true,
+            BusType = "USB",
+            PhysicalDiskNumber = 2,
+            CapacityBytes = 67108000000L, // minor volume size difference
+            CapacityFormatted = "62.5 GB",
+            CurrentFileSystem = "exFAT",
+            IsSafeToFormat = true,
+            SafetyStatus = DeviceSafetyStatus.SafeRemovable,
+            SafetyMessage = "Lista para formatear"
+        };
+
+        Assert.Equal(initialSd.GetHardwareKey(), refreshedSnapshot.GetHardwareKey());
+
+        cardVm.UpdateDeviceSnapshot(refreshedSnapshot);
+
+        // Status MUST remain Completed ("✓ Formateada") and NOT revert to "Lista para formatear"
+        Assert.Equal(FormatJobStatus.Completed, cardVm.JobStatus);
+        Assert.Equal("✓ Formateada", cardVm.StatusDisplayMessage);
+        Assert.False(cardVm.IsSelected);
+    }
 }
