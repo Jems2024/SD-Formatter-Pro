@@ -5,7 +5,7 @@ namespace SDFormatterPro.Models;
 public class DeviceInfo
 {
     public int PortNumber { get; set; } = 1;
-    public string DriveLetter { get; set; } = string.Empty; // e.g. "E:"
+    public string DriveLetter { get; set; } = string.Empty; // Canonical format: "E:"
     public string VolumeLabel { get; set; } = string.Empty;
     public int PhysicalDiskNumber { get; set; } = -1;
     public string DeviceId { get; set; } = string.Empty; // e.g. \\.\PHYSICALDRIVE2
@@ -32,10 +32,25 @@ public class DeviceInfo
     public string SafetyMessage { get; set; } = "Lista para formatear";
     public bool IsSafeToFormat { get; set; } = true;
 
+    /// <summary>
+    /// Normalizes any drive string ("e", "E:", "E:\", "E::") into canonical "E:" or empty string.
+    /// </summary>
+    public static string NormalizeDriveLetter(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        string trimmed = raw.Trim().TrimEnd('\\', '/', ':').Trim();
+        if (trimmed.Length == 1 && char.IsLetter(trimmed[0]))
+        {
+            return $"{char.ToUpperInvariant(trimmed[0])}:";
+        }
+        return string.Empty;
+    }
+
     // Stable snapshot key to detect if media was hot-swapped
     public string GetFingerprint()
     {
-        return $"{PhysicalDiskNumber}|{CapacityBytes}|{DriveLetter}|{SerialNumber}|{Model}".Trim();
+        string cleanDrive = NormalizeDriveLetter(DriveLetter);
+        return $"{PhysicalDiskNumber}|{CapacityBytes}|{cleanDrive}|{SerialNumber}|{Model}".Trim();
     }
 
     // Hardware identity key invariant to filesystem formatting overhead changes
@@ -44,7 +59,7 @@ public class DeviceInfo
         long halfGigBucket = CapacityBytes > 0
             ? (long)Math.Round(CapacityBytes / (512.0 * 1024 * 1024))
             : 0;
-        string cleanDrive = DriveLetter.TrimEnd('\\').ToUpperInvariant();
+        string cleanDrive = NormalizeDriveLetter(DriveLetter);
         return $"{PhysicalDiskNumber}|{cleanDrive}|{halfGigBucket}|{SerialNumber}|{Model}".Trim();
     }
 

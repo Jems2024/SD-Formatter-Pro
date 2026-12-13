@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using SDFormatterPro.ViewModels;
@@ -11,6 +12,12 @@ public partial class MainWindow : Window
     private const int DBT_DEVICEARRIVAL = 0x8000;
     private const int DBT_DEVICEREMOVECOMPLETE = 0x8004;
 
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWCP_ROUND = 2;
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
     private readonly MainViewModel _viewModel;
     private HwndSource? _hwndSource;
 
@@ -22,7 +29,6 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = _viewModel;
 
-        // Hook dialog requests
         _viewModel.RequestConfirmationDialog = vm =>
         {
             var dialog = new ConfirmationDialog(vm) { Owner = this };
@@ -47,6 +53,8 @@ public partial class MainWindow : Window
             dialog.ShowDialog();
         };
 
+        SourceInitialized += MainWindow_SourceInitialized;
+        StateChanged += MainWindow_StateChanged;
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
     }
@@ -55,14 +63,12 @@ public partial class MainWindow : Window
     {
         Rect workArea = SystemParameters.WorkArea;
 
-        // Keep window compact (~76-78% max of work area) so it never looks oversized on scaled DPI displays
         double targetWidth = Math.Min(1060, Math.Floor(workArea.Width * 0.78));
         double targetHeight = Math.Min(650, Math.Floor(workArea.Height * 0.76));
 
         Width = Math.Max(MinWidth, Math.Min(targetWidth, workArea.Width - 40));
         Height = Math.Max(MinHeight, Math.Min(targetHeight, workArea.Height - 60));
 
-        // Center horizontally and place comfortably below top screen edge (slightly lower than geometric center)
         double freeHorizontal = Math.Max(0, workArea.Width - Width);
         double freeVertical = Math.Max(0, workArea.Height - Height);
 
@@ -70,9 +76,34 @@ public partial class MainWindow : Window
         Top = workArea.Top + Math.Round(Math.Max(Math.Min(72, freeVertical * 0.50), freeVertical * 0.56));
     }
 
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        try
+        {
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                // Request native Windows 11 DWM rounded corners & shadow on WindowChrome window
+                int preference = DWMWCP_ROUND;
+                DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+            }
+        }
+        catch
+        {
+            // Harmlessly ignored on older Windows 10 builds
+        }
+    }
+
+    private void MainWindow_StateChanged(object? sender, EventArgs e)
+    {
+        // Prevent borderless WindowChrome from clipping 7px into monitor edges when maximized
+        RootWindowContainer.Padding = WindowState == WindowState.Maximized
+            ? new Thickness(28, 18, 28, 24)
+            : new Thickness(22, 12, 22, 18);
+    }
+
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        // Setup Windows message hook for instant USB/SD card hot-swap detection
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             _hwndSource = source;
@@ -87,6 +118,23 @@ public partial class MainWindow : Window
         _hwndSource?.RemoveHook(HwndMessageHook);
     }
 
+    private void OnMinimizeClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+    }
+
+    private void OnCloseWindowClick(object sender, RoutedEventArgs e)
+    {
+        Close();
+    }
+
     private IntPtr HwndMessageHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == WM_DEVICECHANGE)
@@ -94,11 +142,8 @@ public partial class MainWindow : Window
             int eventCode = wParam.ToInt32();
             if (eventCode == DBT_DEVICEARRIVAL || eventCode == DBT_DEVICEREMOVECOMPLETE)
             {
-                // Immediate hot-swap media refresh
-                Dispatcher.InvokeAsync(async () =>
-                {
-                    await _viewModel.RefreshDevicesAsync(isBackground: false);
-                });
+                // Coalesce multi-slot USB hub events cleanly via debounced refresh
+                Dispatcher.InvokeAsync(() => _viewModel.RequestHardwareRefreshDebounced());
             }
         }
 

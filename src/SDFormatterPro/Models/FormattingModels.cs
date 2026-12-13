@@ -16,14 +16,16 @@ public class FormatResult
     public TimeSpan Duration { get; set; }
     public string NewFileSystem { get; set; } = string.Empty;
     public string NewVolumeLabel { get; set; } = string.Empty;
+    public bool WasEjected { get; set; }
 
-    public static FormatResult Succeeded(TimeSpan duration, string fileSystem, string label) =>
+    public static FormatResult Succeeded(TimeSpan duration, string fileSystem, string label, bool wasEjected = false) =>
         new()
         {
             Success = true,
             Duration = duration,
             NewFileSystem = fileSystem,
-            NewVolumeLabel = label
+            NewVolumeLabel = label,
+            WasEjected = wasEjected
         };
 
     public static FormatResult Failed(string error, TimeSpan duration) =>
@@ -56,9 +58,10 @@ public class AppSettings
     public int MaxParallelFormats { get; set; } = 4;
     public TargetFileSystem DefaultFileSystem { get; set; } = TargetFileSystem.exFAT;
     public string DefaultVolumeLabel { get; set; } = "SD_CARD";
+    public bool AutoNumberLabels { get; set; } = false;
     public bool QuickFormatDefault { get; set; } = true;
     public bool VerifyAfterFormat { get; set; } = true;
     public bool EjectAfterFormat { get; set; } = false;
-    public int AutoRefreshIntervalSeconds { get; set; } = 3;
+    public int AutoRefreshIntervalSeconds { get; set; } = 15;
     public bool IsDryRun { get; set; } = false;
 }

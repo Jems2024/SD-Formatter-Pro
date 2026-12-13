@@ -66,10 +66,24 @@
                             </StackPanel>
                         </CheckBox>
 
-                        <CheckBox IsChecked="{Binding VerifyAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12">
+                        <CheckBox IsChecked="{Binding VerifyAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="Verificación post-formateo" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
                                 <TextBlock Text="Comprueba lectura y escritura al terminar cada tarjeta." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <CheckBox IsChecked="{Binding EjectAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Extracción segura automática" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
+                                <TextBlock Text="Vacía la caché y desmonta las memorias para retirarlas al instante." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
+                            </StackPanel>
+                        </CheckBox>
+
+                        <CheckBox IsChecked="{Binding AutoNumberLabels, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Numerar etiquetas por lote (01, 02…)" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
+                                <TextBlock Text="Añade un índice correlativo a cada memoria del lote." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
                             </StackPanel>
                         </CheckBox>
 

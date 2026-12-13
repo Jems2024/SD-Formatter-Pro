@@ -280,4 +280,99 @@ public class SelectionAndFormattingTests
         Assert.Equal("✓ Formateada", cardVm.StatusDisplayMessage);
         Assert.False(cardVm.IsSelected);
     }
+
+    [Fact]
+    public void SanitizeVolumeLabel_StripsUnsafeChars_EnforcesLength_AndAutoNumbersBatch()
+    {
+        // Strips quotes and command characters, enforces 11-char FAT32 limit
+        string cleanedFat32 = FormatOptions.SanitizeVolumeLabel("FOTOS'26\"; calc", "FAT32");
+        Assert.Equal("FOTOS26_cal", cleanedFat32);
+        Assert.True(cleanedFat32.Length <= 11);
+
+        // Auto-numbering truncates prefix cleanly so total stays <= 11 chars on FAT32
+        string numberedFat32 = FormatOptions.SanitizeVolumeLabel("VACACIONES_VERANO", "FAT32", sequenceNumber: 4);
+        Assert.Equal("VACACION_04", numberedFat32);
+        Assert.Equal(11, numberedFat32.Length);
+
+        // exFAT allows up to 15 chars
+        string numberedExFat = FormatOptions.SanitizeVolumeLabel("CAMARA_EVENTO", "exFAT", sequenceNumber: 12);
+        Assert.Equal("CAMARA_EVENT_12", numberedExFat);
+        Assert.True(numberedExFat.Length <= 15);
+    }
+
+    [Fact]
+    public async Task FormattingService_RejectsManualFat32_WhenCardExceeds32Gb()
+    {
+        var formattingService = new FormattingService(_safetyService, _deviceDetector, _loggingService, _historyService);
+
+        var largeSdxc = new DeviceInfo
+        {
+            PortNumber = 1,
+            DriveLetter = "E:",
+            IsRemovable = true,
+            BusType = "USB",
+            PhysicalDiskNumber = 2,
+            CapacityBytes = 68719476736L, // 64 GiB
+            CapacityFormatted = "64 GB",
+            CurrentFileSystem = "exFAT",
+            IsSafeToFormat = true,
+            SafetyStatus = DeviceSafetyStatus.SafeRemovable
+        };
+
+        _deviceDetector.Devices.Add(largeSdxc);
+
+        var options = new FormatOptions
+        {
+            FileSystem = TargetFileSystem.FAT32,
+            IsDryRun = true
+        };
+
+        var result = await formattingService.FormatDeviceAsync(largeSdxc, options, new Progress<FormatProgressInfo>(), CancellationToken.None);
+
+        Assert.False(result.Success);
+        Assert.Contains("32 GB", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task FormattingService_DryRun_SupportsAutoNumberedLabel_AndSafeEjectState()
+    {
+        var formattingService = new FormattingService(_safetyService, _deviceDetector, _loggingService, _historyService);
+
+        var safeSd = new DeviceInfo
+        {
+            PortNumber = 3,
+            DriveLetter = "G:",
+            IsRemovable = true,
+            BusType = "USB",
+            PhysicalDiskNumber = 4,
+            CapacityBytes = 68719476736L,
+            CapacityFormatted = "64 GB",
+            CurrentFileSystem = "exFAT",
+            IsSafeToFormat = true,
+            SafetyStatus = DeviceSafetyStatus.SafeRemovable
+        };
+
+        _deviceDetector.Devices.Add(safeSd);
+
+        var options = new FormatOptions
+        {
+            FileSystem = TargetFileSystem.Auto,
+            VolumeLabel = "BODA",
+            AutoNumberLabels = true,
+            EjectAfterFormat = true,
+            IsDryRun = true
+        };
+
+        var result = await formattingService.FormatDeviceAsync(
+            safeSd,
+            options,
+            new Progress<FormatProgressInfo>(),
+            CancellationToken.None,
+            batchSequenceNumber: 3);
+
+        Assert.True(result.Success);
+        Assert.Equal("exFAT", result.NewFileSystem);
+        Assert.Equal("BODA_03", result.NewVolumeLabel);
+        Assert.True(result.WasEjected);
+    }
 }

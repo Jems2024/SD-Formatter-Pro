@@ -55,6 +55,7 @@ public class DeviceCardViewModel : ViewModelBase
     public bool IsSafeToFormat => _device.IsSafeToFormat;
     public bool IsWriteProtected => _device.IsWriteProtected;
     public bool IsEmptySlot => _device.IsEmptyReaderSlot;
+    public bool WasEjected { get; private set; }
 
     public void UpdateDeviceSnapshot(DeviceInfo freshDevice)
     {
@@ -85,7 +86,7 @@ public class DeviceCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(CardBackgroundBrush));
     }
 
-    public void MarkCompleted(string newFileSystem, string newVolumeLabel, bool isDryRun)
+    public void MarkCompleted(string newFileSystem, string newVolumeLabel, bool isDryRun, bool wasEjected = false)
     {
         if (!string.IsNullOrWhiteSpace(newFileSystem))
         {
@@ -99,8 +100,16 @@ public class DeviceCardViewModel : ViewModelBase
             OnPropertyChanged(nameof(VolumeLabel));
         }
 
+        WasEjected = wasEjected;
         ProgressPercentage = 100;
-        ProgressStepMessage = isDryRun ? "✓ Formateada (Simulación)" : "✓ Formateada";
+        if (wasEjected)
+        {
+            ProgressStepMessage = isDryRun ? "✓ Lista para retirar (Sim.)" : "✓ Lista para retirar";
+        }
+        else
+        {
+            ProgressStepMessage = isDryRun ? "✓ Formateada (Simulación)" : "✓ Formateada";
+        }
         JobStatus = FormatJobStatus.Completed;
         IsSelected = false;
     }

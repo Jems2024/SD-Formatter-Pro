@@ -245,4 +245,37 @@ public class SafetyValidationTests
 
         Assert.True(revalResult.IsSafe);
     }
+
+    [Theory]
+    [InlineData("e", "E:")]
+    [InlineData("E:", "E:")]
+    [InlineData("E:\\", "E:")]
+    [InlineData("E::", "E:")]
+    [InlineData("", "")]
+    [InlineData("   ", "")]
+    public void NormalizeDriveLetter_AlwaysProducesCanonicalFormat(string input, string expected)
+    {
+        Assert.Equal(expected, DeviceInfo.NormalizeDriveLetter(input));
+    }
+
+    [Fact]
+    public void RemovableCardWithoutAssignedDriveLetter_RequiresReview_AndCannotAutoFormat()
+    {
+        var rawCard = new DeviceInfo
+        {
+            PortNumber = 1,
+            DriveLetter = string.Empty,
+            BusType = "USB",
+            MediaType = "Removable Media",
+            IsRemovable = true,
+            PhysicalDiskNumber = 3,
+            CapacityBytes = 67108864000L
+        };
+
+        var result = _safetyService.EvaluateDevice(rawCard);
+
+        Assert.False(result.IsSafe);
+        Assert.Equal(DeviceSafetyStatus.RequiresReview, result.SafetyStatus);
+        Assert.Contains("letra", result.UserMessage, StringComparison.OrdinalIgnoreCase);
+    }
 }

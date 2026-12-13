@@ -73,11 +73,11 @@ public class SafetyValidationService : ISafetyValidationService
         }
 
         // 1. System / Boot Drive Check by Letter
-        if (!string.IsNullOrWhiteSpace(device.DriveLetter))
+        string normalizedLetter = DeviceInfo.NormalizeDriveLetter(device.DriveLetter);
+        if (!string.IsNullOrWhiteSpace(normalizedLetter))
         {
-            string cleanLetter = device.DriveLetter.TrimEnd('\\').ToUpperInvariant();
-            if (string.Equals(cleanLetter, SystemDriveLetter, StringComparison.OrdinalIgnoreCase) ||
-                cleanLetter.StartsWith("C:", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(normalizedLetter, SystemDriveLetter, StringComparison.OrdinalIgnoreCase) ||
+                normalizedLetter.StartsWith("C:", StringComparison.OrdinalIgnoreCase))
             {
                 var result = SafetyValidationResult.Unsafe(
                     DeviceSafetyStatus.ProtectedSystem,
@@ -197,9 +197,20 @@ public class SafetyValidationService : ISafetyValidationService
                 "Card reader slot contains no media.");
         }
 
+        // 11. Mounted Drive Letter Requirement (RAW / unallocated disk without drive letter)
+        if (string.IsNullOrEmpty(normalizedLetter))
+        {
+            var result = SafetyValidationResult.Unsafe(
+                DeviceSafetyStatus.RequiresReview,
+                "Requiere asignar letra de unidad",
+                "Removable disk has no mounted Windows drive letter.");
+            _logger.SafetyAudit(device.DeviceId, device.DriveLetter, false, result.TechnicalReason);
+            return result;
+        }
+
         // Passed all multi-layered safety gates!
-        var safeResult = SafetyValidationResult.Safe("● Lista para formatear");
-        _logger.SafetyAudit(device.DeviceId, device.DriveLetter, true, "All safety gates passed.");
+        var safeResult = SafetyValidationResult.Safe("Lista para formatear");
+        _logger.SafetyAudit(device.DeviceId, normalizedLetter, true, "All safety gates passed.");
         return safeResult;
     }
 
@@ -239,7 +250,10 @@ public class SafetyValidationService : ISafetyValidationService
         }
 
         // 4. Verify drive letter
-        if (!string.Equals(currentDevice.DriveLetter, originalSnapshot.DriveLetter, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(
+                DeviceInfo.NormalizeDriveLetter(currentDevice.DriveLetter),
+                DeviceInfo.NormalizeDriveLetter(originalSnapshot.DriveLetter),
+                StringComparison.OrdinalIgnoreCase))
         {
             return SafetyValidationResult.Unsafe(
                 DeviceSafetyStatus.DeviceChanged,

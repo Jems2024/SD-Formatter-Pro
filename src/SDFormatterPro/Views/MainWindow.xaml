@@ -11,503 +11,576 @@
         MinWidth="860" MinHeight="540"
         WindowStartupLocation="Manual"
         Background="{StaticResource BrushCanvas}"
+        BorderBrush="#E0E0E5"
+        BorderThickness="1"
         FontFamily="{StaticResource AppleFontText}">
 
-    <Grid Margin="22,16,22,18">
-        <Grid.RowDefinitions>
-            <!-- 0: Minimalist Apple Header -->
-            <RowDefinition Height="Auto" />
-            <!-- 1: Contextual Alerts (Admin / Dry Run / Completion Confirmation) -->
-            <RowDefinition Height="Auto" />
-            <!-- 2: Compact Safety Bar -->
-            <RowDefinition Height="Auto" />
-            <!-- 3: Main Workspace -->
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <!-- Integrated Minimalist WindowChrome (Seamless #F5F5F7 Apple Top Bar) -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="52"
+                      ResizeBorderThickness="6"
+                      GlassFrameThickness="0"
+                      CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
 
-        <!-- 0: Minimalist Apple Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+    <Border x:Name="RootWindowContainer" Padding="22,12,22,18">
+        <Grid>
+            <Grid.RowDefinitions>
+                <!-- 0: Seamless Draggable Apple Header & Window Controls -->
+                <RowDefinition Height="Auto" />
+                <!-- 1: Contextual Alerts (Admin / Dry Run / Completion Confirmation) -->
+                <RowDefinition Height="Auto" />
+                <!-- 2: Compact Safety Bar -->
+                <RowDefinition Height="Auto" />
+                <!-- 3: Main Workspace -->
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-            <!-- Brand Identity -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="36" Height="36" CornerRadius="10" Background="#1D1D1F" Margin="0,0,12,0">
-                    <Path Data="M 10,6 L 24,6 A 2,2 0 0 1 26,8 L 30,13 A 2,2 0 0 1 31,15 L 31,34 A 3,3 0 0 1 28,37 L 8,37 A 3,3 0 0 1 5,34 L 5,11 A 3,3 0 0 1 8,8 Z"
-                          Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Width="17" Height="17" Stretch="Uniform" />
-                </Border>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding AppTitle}"
-                               FontFamily="{StaticResource AppleFontDisplay}"
-                               FontSize="19" FontWeight="SemiBold"
-                               Foreground="{StaticResource BrushNavy}" />
-                    <TextBlock Text="{Binding AppSubtitle}"
-                               FontSize="12" Foreground="{StaticResource BrushNavySecondary}" Margin="0,1,0,0" />
-                </StackPanel>
-            </StackPanel>
-
-            <!-- Pill Navigation Actions -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding RefreshCommand}" Margin="0,0,6,0">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Data="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
-                              Fill="{StaticResource BrushNavy}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Actualizar" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenHistoryCommand}" Margin="0,0,6,0">
-                    <TextBlock Text="Historial" VerticalAlignment="Center" />
-                </Button>
-
-                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenSettingsCommand}" Margin="0,0,6,0">
-                    <TextBlock Text="Configuración" VerticalAlignment="Center" />
-                </Button>
-
-                <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenHelpCommand}">
-                    <TextBlock Text="Ayuda" VerticalAlignment="Center" />
-                </Button>
-            </StackPanel>
-        </Grid>
-
-        <!-- 1: Contextual Banners (Admin Warning, Dry Run, & Persistent Format Completion Confirmation) -->
-        <StackPanel Grid.Row="1">
-            <!-- Admin Elevation Notice -->
-            <Border Background="#FFF7EB" BorderBrush="#FFE0B2" BorderThickness="1" CornerRadius="12" Padding="14,8" Margin="0,0,0,8">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsAdmin}" Value="False">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 6h2v6h-2V7zm0 8h2v2h-2v-2z"
-                              Fill="#FF9500" Width="15" Height="15" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Se necesitan permisos de administrador para formatear memorias."
-                                   FontWeight="Medium" FontSize="12.5" Foreground="#A85D00" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="Ejecutar como Administrador" Style="{StaticResource ToolbarButtonStyle}"
-                            Command="{Binding ElevateAdminCommand}" Height="28" Padding="12,0" />
-                </Grid>
-            </Border>
-
-            <!-- Dry Run Simulation Notice -->
-            <Border Background="#F0F7FF" BorderBrush="#C2E0FF" BorderThickness="1" CornerRadius="12" Padding="14,7" Margin="0,0,0,8">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding DryRunBannerVisible}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <TextBlock Text="Modo simulación activo (DRY RUN) · Se probará el proceso visual sin modificar datos físicos."
-                           FontWeight="Medium" FontSize="12" Foreground="#0062C4" VerticalAlignment="Center" />
-            </Border>
-
-            <!-- Persistent Format Completion Confirmation Banner -->
-            <Border CornerRadius="12" Padding="14,8" Margin="0,0,0,8" BorderThickness="1">
-                <Border.Style>
-                    <Style TargetType="Border">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Setter Property="Background" Value="#EAFBF0" />
-                        <Setter Property="BorderBrush" Value="#B7F0C7" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasCompletionBanner}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding LastBatchAllSucceeded}" Value="False">
-                                <Setter Property="Background" Value="#FFF7EB" />
-                                <Setter Property="BorderBrush" Value="#FFE0B2" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Border.Style>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding CompletionBannerText}"
-                               FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#167928" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding LastBatchAllSucceeded}" Value="False">
-                                        <Setter Property="Foreground" Value="#A85D00" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <Button Grid.Column="1" Content="Ocultar" Style="{StaticResource ToolbarButtonStyle}"
-                            Command="{Binding DismissBannerCommand}" Height="24" Padding="10,0" FontSize="11.5" />
-                </Grid>
-            </Border>
-        </StackPanel>
-
-        <!-- 2: Minimalist Apple Safety Bar -->
-        <Border Grid.Row="2" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
-                BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,0,0,14"
-                Effect="{StaticResource EffectSoftCardShadow}">
-            <Grid>
+            <!-- 0: Seamless Apple Top Bar -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Width="30" Height="30" CornerRadius="15" Background="#F0F7FF" Margin="0,0,12,0" VerticalAlignment="Center">
-                    <Path Data="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
-                          Fill="{StaticResource BrushPrimary}" Width="14" Height="14" Stretch="Uniform"
-                          HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Solo memorias extraíbles detectadas"
-                               FontFamily="{StaticResource AppleFontDisplay}"
-                               FontSize="13.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource BrushNavy}" VerticalAlignment="Center" />
-                    <TextBlock Text="  ·  Discos duros internos y del sistema protegidos automáticamente"
-                               FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
+                <!-- Brand Identity (Draggable Title Region) -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" CornerRadius="9" Background="#1D1D1F" Margin="0,0,11,0">
+                        <Path Data="M 10,6 L 24,6 A 2,2 0 0 1 26,8 L 30,13 A 2,2 0 0 1 31,15 L 31,34 A 3,3 0 0 1 28,37 L 8,37 A 3,3 0 0 1 5,34 L 5,11 A 3,3 0 0 1 8,8 Z"
+                              Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Width="16" Height="16" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AppTitle}"
+                                   FontFamily="{StaticResource AppleFontDisplay}"
+                                   FontSize="18" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushNavy}" />
+                        <TextBlock Text="{Binding AppSubtitle}"
+                                   FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
+                    </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Column="2" Background="#EAFBF0" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
-                    <TextBlock Text="✓ Discos internos protegidos" FontSize="11.5" FontWeight="SemiBold" Foreground="#167928" />
-                </Border>
+                <!-- Interactive Toolbar & Minimalist Window Controls -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding RefreshCommand}" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
+                                  Fill="{StaticResource BrushNavy}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Actualizar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenHistoryCommand}" Margin="0,0,6,0">
+                        <TextBlock Text="Historial" VerticalAlignment="Center" />
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenSettingsCommand}" Margin="0,0,6,0">
+                        <TextBlock Text="Configuración" VerticalAlignment="Center" />
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Command="{Binding OpenHelpCommand}" Margin="0,0,10,0">
+                        <TextBlock Text="Ayuda" VerticalAlignment="Center" />
+                    </Button>
+
+                    <Rectangle Width="1" Height="18" Fill="#E0E0E5" Margin="0,0,8,0" VerticalAlignment="Center" />
+
+                    <!-- Minimize -->
+                    <Button Style="{StaticResource WindowCaptionButtonStyle}" Click="OnMinimizeClick" ToolTip="Minimizar" Margin="0,0,2,0">
+                        <Path Data="M 0,5 L 10,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.4" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Button>
+
+                    <!-- Maximize / Restore -->
+                    <Button Style="{StaticResource WindowCaptionButtonStyle}" Click="OnMaximizeRestoreClick" ToolTip="Maximizar / Restaurar" Margin="0,0,2,0">
+                        <Border Width="9.5" Height="9.5" CornerRadius="1.5"
+                                BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                BorderThickness="1.3" />
+                    </Button>
+
+                    <!-- Close -->
+                    <Button Style="{StaticResource WindowCloseButtonStyle}" Click="OnCloseWindowClick" ToolTip="Cerrar">
+                        <Path Data="M 0,0 L 9.5,9.5 M 9.5,0 L 0,9.5"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Button>
+                </StackPanel>
             </Grid>
-        </Border>
 
-        <!-- 3: Main Workspace (Device Cards Grid + Minimalist Right Summary) -->
-        <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="292" />
-            </Grid.ColumnDefinitions>
-
-            <!-- LEFT: Device Grid Section -->
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!-- Section Title & Select All -->
-                <Grid Grid.Row="0" Margin="2,0,4,10">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Memorias"
-                                   FontFamily="{StaticResource AppleFontDisplay}"
-                                   FontSize="16" FontWeight="SemiBold"
-                                   Foreground="{StaticResource BrushNavy}" />
-                        <TextBlock Text="{Binding SelectedSubtitle, StringFormat='·  {0}'}"
-                                   FontSize="13" Foreground="{StaticResource BrushNavySecondary}"
-                                   Margin="8,1,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <CheckBox Content="Seleccionar todo"
-                              IsChecked="{Binding SelectAll, Mode=TwoWay}"
-                              IsEnabled="{Binding CanChangeOptions}"
-                              Style="{StaticResource ModernCheckBoxStyle}"
-                              HorizontalAlignment="Right" VerticalAlignment="Center" />
-                </Grid>
-
-                <!-- Empty State (when no removable SD cards are plugged in) -->
-                <Border Grid.Row="1" Background="{StaticResource BrushSurface}"
-                        BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
-                        CornerRadius="18" Effect="{StaticResource EffectSoftCardShadow}">
+            <!-- 1: Contextual Banners -->
+            <StackPanel Grid.Row="1">
+                <!-- Admin Elevation Notice -->
+                <Border Background="#FFF7EB" BorderBrush="#FFE0B2" BorderThickness="1" CornerRadius="12" Padding="14,7" Margin="0,0,0,8">
                     <Border.Style>
                         <Style TargetType="Border">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding TotalDetectedCount}" Value="0">
+                                <DataTrigger Binding="{Binding IsAdmin}" Value="False">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32">
-                        <Border Width="48" Height="48" CornerRadius="24" Background="#F2F2F7" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <Path Data="M 10,6 L 24,6 A 2,2 0 0 1 26,8 L 30,13 A 2,2 0 0 1 31,15 L 31,34 A 3,3 0 0 1 28,37 L 8,37 A 3,3 0 0 1 5,34 L 5,11 A 3,3 0 0 1 8,8 Z"
-                                  Fill="#86868B" Width="20" Height="20" Stretch="Uniform"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Text="Conecta tus memorias SD o microSD"
-                                   FontFamily="{StaticResource AppleFontDisplay}"
-                                   FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Center" />
-                        <TextBlock Text="Se detectarán automáticamente al insertarlas en cualquier lector USB."
-                                   FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}"
-                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
-                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 6h2v6h-2V7zm0 8h2v2h-2v-2z"
+                                  Fill="#FF9500" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Se necesitan permisos de administrador para formatear memorias."
+                                       FontWeight="Medium" FontSize="12.5" Foreground="#A85D00" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Ejecutar como Administrador" Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding ElevateAdminCommand}" Height="27" Padding="12,0" />
+                    </Grid>
                 </Border>
 
-                <!-- Scrollable Compact Cards Grid -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding Devices}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                <!-- Dry Run Simulation Notice -->
+                <Border Background="#F0F7FF" BorderBrush="#C2E0FF" BorderThickness="1" CornerRadius="12" Padding="14,7" Margin="0,0,0,8">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DryRunBannerVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="Modo simulación activo (DRY RUN) · Se probará el proceso visual sin modificar datos físicos."
+                               FontWeight="Medium" FontSize="12" Foreground="#0062C4" VerticalAlignment="Center" />
+                </Border>
 
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <!-- Compact Apple Memory Card Tile -->
-                                <Border Width="168" Height="194" Margin="5" CornerRadius="16"
-                                        Background="{Binding CardBackgroundBrush}"
-                                        BorderBrush="{Binding CardBorderBrush}"
-                                        BorderThickness="1.5"
-                                        Effect="{StaticResource EffectSoftCardShadow}"
-                                        SnapsToDevicePixels="True">
-                                    <Grid Margin="12,10,12,11">
-                                        <Grid.RowDefinitions>
-                                            <!-- Top: Port label & Circular Checkbox -->
-                                            <RowDefinition Height="Auto" />
-                                            <!-- Center: Smaller SD Card Icon with Live Progress -->
-                                            <RowDefinition Height="*" />
-                                            <!-- Info: Drive Letter, Capacity & FS -->
-                                            <RowDefinition Height="Auto" />
-                                            <!-- Status Pill / Progress Bar -->
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
+                <!-- Persistent Format Completion Confirmation Banner -->
+                <Border CornerRadius="12" Padding="14,7" Margin="0,0,0,8" BorderThickness="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Setter Property="Background" Value="#EAFBF0" />
+                            <Setter Property="BorderBrush" Value="#B7F0C7" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasCompletionBanner}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding LastBatchAllSucceeded}" Value="False">
+                                    <Setter Property="Background" Value="#FFF7EB" />
+                                    <Setter Property="BorderBrush" Value="#FFE0B2" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding CompletionBannerText}"
+                                   FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="#167928" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LastBatchAllSucceeded}" Value="False">
+                                            <Setter Property="Foreground" Value="#A85D00" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Grid.Column="1" Content="Ocultar" Style="{StaticResource ToolbarButtonStyle}"
+                                Command="{Binding DismissBannerCommand}" Height="24" Padding="10,0" FontSize="11.5" />
+                    </Grid>
+                </Border>
+            </StackPanel>
 
-                                        <!-- Top Row -->
-                                        <Grid Grid.Row="0">
-                                            <TextBlock Text="{Binding PortLabel}"
-                                                       FontSize="11" FontWeight="Medium"
-                                                       Foreground="{StaticResource BrushNavySecondary}"
-                                                       VerticalAlignment="Center" />
-
-                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                      IsEnabled="{Binding IsSafeToFormat}"
-                                                      Style="{StaticResource ModernCheckBoxStyle}"
-                                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                        </Grid>
-
-                                        <!-- Center: Smaller SD Card Icon with Embedded Live Progress & Checkmark -->
-                                        <controls:SdCardGraphic Grid.Row="1"
-                                                                Width="52" Height="68"
-                                                                Capacity="{Binding Capacity}"
-                                                                IsEmptySlot="{Binding IsEmptySlot}"
-                                                                JobStatus="{Binding JobStatus}"
-                                                                ProgressPercentage="{Binding ProgressPercentage}"
-                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                Margin="0,4,0,4" />
-
-                                        <!-- Info Row -->
-                                        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,7">
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <TextBlock Text="{Binding DriveLetter}"
-                                                           FontFamily="{StaticResource AppleFontDisplay}"
-                                                           FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource BrushNavy}" />
-                                                <TextBlock Text=" · "
-                                                           FontSize="14" Foreground="{StaticResource BrushNavySecondary}" />
-                                                <TextBlock Text="{Binding Capacity}"
-                                                           FontFamily="{StaticResource AppleFontDisplay}"
-                                                           FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource BrushNavy}" />
-                                            </StackPanel>
-
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,1,0,0">
-                                                <TextBlock Text="{Binding FileSystem}"
-                                                           FontSize="11" FontWeight="Medium"
-                                                           Foreground="{StaticResource BrushPrimary}" />
-                                                <TextBlock Text=" · " FontSize="11" Foreground="#C7C7CC" />
-                                                <TextBlock Text="{Binding Model}"
-                                                           FontSize="11" Foreground="{StaticResource BrushNavySecondary}"
-                                                           MaxWidth="94" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </StackPanel>
-
-                                        <!-- Bottom Status / Progress -->
-                                        <Grid Grid.Row="3">
-                                            <!-- Idle / Completed / Error Status Pill -->
-                                            <Border Background="{Binding StatusBackgroundBrush}" CornerRadius="10" Padding="8,3.5">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="{Binding StatusDisplayMessage}"
-                                                           FontSize="11" FontWeight="SemiBold"
-                                                           Foreground="{Binding StatusBrush}"
-                                                           HorizontalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                            </Border>
-
-                                            <!-- Active Formatting Progress Bar -->
-                                            <StackPanel>
-                                                <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </StackPanel.Style>
-
-                                                <TextBlock Text="{Binding StatusDisplayMessage}"
-                                                           FontSize="10.5" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource BrushPrimary}"
-                                                           Margin="0,0,0,3" HorizontalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis" />
-                                                <ProgressBar Value="{Binding ProgressPercentage}"
-                                                             Style="{StaticResource ModernProgressBarStyle}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Grid>
-
-            <!-- RIGHT: Minimalist Apple Summary & Action Panel -->
-            <Border Grid.Column="2" Background="{StaticResource BrushSurface}"
-                    BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
-                    CornerRadius="20" Padding="18,16"
+            <!-- 2: Minimalist Apple Safety Bar -->
+            <Border Grid.Row="2" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}"
+                    BorderThickness="1" CornerRadius="14" Padding="14,9" Margin="0,0,0,12"
                     Effect="{StaticResource EffectSoftCardShadow}">
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Width="28" Height="28" CornerRadius="14" Background="#F0F7FF" Margin="0,0,11,0" VerticalAlignment="Center">
+                        <Path Data="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
+                              Fill="{StaticResource BrushPrimary}" Width="13.5" Height="13.5" Stretch="Uniform"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Solo memorias extraíbles detectadas"
+                                   FontFamily="{StaticResource AppleFontDisplay}"
+                                   FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushNavy}" VerticalAlignment="Center" />
+                        <TextBlock Text="  ·  Discos duros internos y del sistema protegidos automáticamente"
+                                   FontSize="12" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <Border Grid.Column="2" Background="#EAFBF0" CornerRadius="11" Padding="10,3.5" VerticalAlignment="Center">
+                        <TextBlock Text="✓ Discos internos protegidos" FontSize="11" FontWeight="SemiBold" Foreground="#167928" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 3: Main Workspace (Device Cards Grid + Minimalist Right Summary) -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="296" />
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT: Device Grid Section -->
+                <Grid Grid.Column="0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Summary Title -->
-                    <TextBlock Grid.Row="0" Text="Resumen"
-                               FontFamily="{StaticResource AppleFontDisplay}"
-                               FontSize="17" FontWeight="SemiBold"
-                               Foreground="{StaticResource BrushNavy}"
-                               Margin="0,0,0,12" />
-
-                    <!-- Clean Typographic Metrics & Controls -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
-                            <!-- Clean Hairline Stat Rows -->
-                            <Grid Margin="0,2,0,8">
-                                <TextBlock Text="Detectadas" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding TotalDetectedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Right" />
-                            </Grid>
-                            <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,8" />
-
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="Seleccionadas" FontSize="12.5" Foreground="{StaticResource BrushNavy}" FontWeight="Medium" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding SelectedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Right" />
-                            </Grid>
-                            <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,8" />
-
-                            <Grid Margin="0,0,0,8">
-                                <TextBlock Text="Formateadas" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding CompletedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14.5" FontWeight="SemiBold" Foreground="#167928" HorizontalAlignment="Right" />
-                            </Grid>
-                            <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,8" />
-
-                            <Grid Margin="0,0,0,14">
-                                <TextBlock Text="Protegidas (internas)" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding ExcludedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14" FontWeight="Medium" Foreground="{StaticResource BrushNavySecondary}" HorizontalAlignment="Right" />
-                            </Grid>
-
-                            <!-- Apple Segmented Control for File System -->
-                            <TextBlock Text="Formato de salida" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,6" />
-                            <Border Background="#EFEFF4" CornerRadius="9" Padding="3" Margin="0,0,0,12" IsEnabled="{Binding CanChangeOptions}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <RadioButton Grid.Column="0" Content="AUTO" GroupName="FsGroup"
-                                                 Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                 IsChecked="{Binding IsAutoFsSelected, Mode=TwoWay}" />
-
-                                    <RadioButton Grid.Column="1" Content="exFAT" GroupName="FsGroup"
-                                                 Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                 IsChecked="{Binding IsExFatFsSelected, Mode=TwoWay}" />
-
-                                    <RadioButton Grid.Column="2" Content="FAT32" GroupName="FsGroup"
-                                                 Style="{StaticResource SegmentedRadioButtonStyle}"
-                                                 IsChecked="{Binding IsFat32FsSelected, Mode=TwoWay}" />
-                                </Grid>
-                            </Border>
-
-                            <!-- Quick Format Toggle -->
-                            <CheckBox Content="Formato rápido"
-                                      IsChecked="{Binding IsQuickFormat, Mode=TwoWay}"
-                                      IsEnabled="{Binding CanChangeOptions}"
-                                      Style="{StaticResource ModernCheckBoxStyle}"
-                                      Margin="0,0,0,12" />
-
-                            <!-- Volume Label -->
-                            <TextBlock Text="Etiqueta" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,5" />
-                            <TextBox Text="{Binding VolumeLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     IsEnabled="{Binding CanChangeOptions}"
-                                     Style="{StaticResource AppleTextBoxStyle}"
-                                     Margin="0,0,0,10" />
-
-                            <!-- Global Progress Block (During Formatting) -->
-                            <StackPanel Margin="0,4,0,8">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-
-                                <Grid Margin="0,0,0,5">
-                                    <TextBlock Text="Progreso total" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" />
-                                    <TextBlock Text="{Binding OverallProgressMessage}" FontSize="11.5" FontWeight="Medium" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Right" />
-                                </Grid>
-                                <ProgressBar Value="{Binding OverallProgressPercentage}" Style="{StaticResource ModernProgressBarStyle}" Margin="0,0,0,8" />
-                                <Button Content="Cancelar" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding CancelFormatCommand}" Height="28" Foreground="#FF3B30" />
-                            </StackPanel>
+                    <!-- Section Title & Select All -->
+                    <Grid Grid.Row="0" Margin="2,0,4,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Memorias"
+                                       FontFamily="{StaticResource AppleFontDisplay}"
+                                       FontSize="15.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrushNavy}" />
+                            <TextBlock Text="{Binding SelectedSubtitle, StringFormat='·  {0}'}"
+                                       FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}"
+                                       Margin="8,1,0,0" VerticalAlignment="Center" />
                         </StackPanel>
+
+                        <CheckBox Content="Seleccionar todo"
+                                  IsChecked="{Binding SelectAll, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanChangeOptions}"
+                                  Style="{StaticResource ModernCheckBoxStyle}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- Empty State -->
+                    <Border Grid.Row="1" Background="{StaticResource BrushSurface}"
+                            BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                            CornerRadius="18" Effect="{StaticResource EffectSoftCardShadow}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TotalDetectedCount}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32">
+                            <Border Width="46" Height="46" CornerRadius="23" Background="#F2F2F7" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                <Path Data="M 10,6 L 24,6 A 2,2 0 0 1 26,8 L 30,13 A 2,2 0 0 1 31,15 L 31,34 A 3,3 0 0 1 28,37 L 8,37 A 3,3 0 0 1 5,34 L 5,11 A 3,3 0 0 1 8,8 Z"
+                                      Fill="#86868B" Width="19" Height="19" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Conecta tus memorias SD o microSD"
+                                       FontFamily="{StaticResource AppleFontDisplay}"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Center" />
+                            <TextBlock Text="Se detectarán al instante al insertarlas en cualquier lector USB."
+                                       FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}"
+                                       HorizontalAlignment="Center" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Scrollable Compact Cards Grid -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Devices}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <!-- Compact Apple Memory Card Tile -->
+                                    <Border Width="168" Height="194" Margin="5" CornerRadius="16"
+                                            Background="{Binding CardBackgroundBrush}"
+                                            BorderBrush="{Binding CardBorderBrush}"
+                                            BorderThickness="1.5"
+                                            Effect="{StaticResource EffectSoftCardShadow}"
+                                            SnapsToDevicePixels="True">
+                                        <Grid Margin="12,10,12,11">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Top Row -->
+                                            <Grid Grid.Row="0">
+                                                <TextBlock Text="{Binding PortLabel}"
+                                                           FontSize="11" FontWeight="Medium"
+                                                           Foreground="{StaticResource BrushNavySecondary}"
+                                                           VerticalAlignment="Center" />
+
+                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          IsEnabled="{Binding IsSafeToFormat}"
+                                                          Style="{StaticResource ModernCheckBoxStyle}"
+                                                          HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            </Grid>
+
+                                            <!-- Center: Smaller SD Card Icon with Smooth 60 FPS Live Progress & Checkmark -->
+                                            <controls:SdCardGraphic Grid.Row="1"
+                                                                    Width="52" Height="68"
+                                                                    Capacity="{Binding Capacity}"
+                                                                    IsEmptySlot="{Binding IsEmptySlot}"
+                                                                    JobStatus="{Binding JobStatus}"
+                                                                    ProgressPercentage="{Binding ProgressPercentage}"
+                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                    Margin="0,4,0,4" />
+
+                                            <!-- Info Row -->
+                                            <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,7">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <TextBlock Text="{Binding DriveLetter}"
+                                                               FontFamily="{StaticResource AppleFontDisplay}"
+                                                               FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource BrushNavy}" />
+                                                    <TextBlock Text=" · "
+                                                               FontSize="14" Foreground="{StaticResource BrushNavySecondary}" />
+                                                    <TextBlock Text="{Binding Capacity}"
+                                                               FontFamily="{StaticResource AppleFontDisplay}"
+                                                               FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource BrushNavy}" />
+                                                </StackPanel>
+
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,1,0,0">
+                                                    <TextBlock Text="{Binding FileSystem}"
+                                                               FontSize="11" FontWeight="Medium"
+                                                               Foreground="{StaticResource BrushPrimary}" />
+                                                    <TextBlock Text=" · " FontSize="11" Foreground="#C7C7CC" />
+                                                    <TextBlock Text="{Binding Model}"
+                                                               FontSize="11" Foreground="{StaticResource BrushNavySecondary}"
+                                                               MaxWidth="94" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!-- Bottom Status / Progress -->
+                                            <Grid Grid.Row="3">
+                                                <Border Background="{Binding StatusBackgroundBrush}" CornerRadius="10" Padding="8,3.5">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding StatusDisplayMessage}"
+                                                               FontSize="11" FontWeight="SemiBold"
+                                                               Foreground="{Binding StatusBrush}"
+                                                               HorizontalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </Border>
+
+                                                <StackPanel>
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+
+                                                    <TextBlock Text="{Binding StatusDisplayMessage}"
+                                                               FontSize="10.5" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource BrushPrimary}"
+                                                               Margin="0,0,0,3" HorizontalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <ProgressBar Value="{Binding ProgressPercentage}"
+                                                                 Style="{StaticResource ModernProgressBarStyle}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </ScrollViewer>
-
-                    <!-- Primary Action CTA -->
-                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
-                        <Button Style="{StaticResource PrimaryActionButtonStyle}" Height="48" Command="{Binding FormatCommand}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <TextBlock Text="Formatear ahora" FontSize="14.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding SelectedSubtitle}" FontSize="11" Opacity="0.86" HorizontalAlignment="Center" Margin="0,1,0,0" />
-                            </StackPanel>
-                        </Button>
-
-                        <TextBlock Text="Verificación física automática antes de formatear"
-                                   FontSize="10.5" Foreground="{StaticResource BrushNavySecondary}"
-                                   HorizontalAlignment="Center" Margin="0,8,0,0" />
-                    </StackPanel>
                 </Grid>
-            </Border>
+
+                <!-- RIGHT: Minimalist Apple Summary & Action Panel -->
+                <Border Grid.Column="2" Background="{StaticResource BrushSurface}"
+                        BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
+                        CornerRadius="20" Padding="18,15"
+                        Effect="{StaticResource EffectSoftCardShadow}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Summary Title -->
+                        <TextBlock Grid.Row="0" Text="Resumen"
+                                   FontFamily="{StaticResource AppleFontDisplay}"
+                                   FontSize="16.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource BrushNavy}"
+                                   Margin="0,0,0,10" />
+
+                        <!-- Clean Typographic Metrics & Controls -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!-- Clean Hairline Stat Rows -->
+                                <Grid Margin="0,0,0,7">
+                                    <TextBlock Text="Detectadas" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding TotalDetectedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,7" />
+
+                                <Grid Margin="0,0,0,7">
+                                    <TextBlock Text="Seleccionadas" FontSize="12.5" Foreground="{StaticResource BrushNavy}" FontWeight="Medium" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding SelectedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,7" />
+
+                                <Grid Margin="0,0,0,7">
+                                    <TextBlock Text="Formateadas" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding CompletedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14" FontWeight="SemiBold" Foreground="#167928" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,7" />
+
+                                <Grid Margin="0,0,0,12">
+                                    <TextBlock Text="Protegidas (internas)" FontSize="12.5" Foreground="{StaticResource BrushNavySecondary}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ExcludedCount}" FontFamily="{StaticResource AppleFontDisplay}" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource BrushNavySecondary}" HorizontalAlignment="Right" />
+                                </Grid>
+
+                                <!-- Apple Segmented Control for File System -->
+                                <TextBlock Text="Formato de salida" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,5" />
+                                <Border Background="#EFEFF4" CornerRadius="9" Padding="3" Margin="0,0,0,8" IsEnabled="{Binding CanChangeOptions}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <RadioButton Grid.Column="0" Content="AUTO" GroupName="FsGroup"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsAutoFsSelected, Mode=TwoWay}" />
+
+                                        <RadioButton Grid.Column="1" Content="exFAT" GroupName="FsGroup"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsExFatFsSelected, Mode=TwoWay}" />
+
+                                        <RadioButton Grid.Column="2" Content="FAT32" GroupName="FsGroup"
+                                                     Style="{StaticResource SegmentedRadioButtonStyle}"
+                                                     IsChecked="{Binding IsFat32FsSelected, Mode=TwoWay}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Proactive FAT32 > 32 GB Inline Warning -->
+                                <Border Background="#FFF7EB" BorderBrush="#FFE0B2" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,0,10">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Fat32LargeCardWarningVisible}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Memorias &gt;32 GB requieren exFAT"
+                                                   FontSize="11" FontWeight="Medium" Foreground="#A85D00"
+                                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1" Content="Usar AUTO"
+                                                Style="{StaticResource ToolbarButtonStyle}"
+                                                Command="{Binding SwitchToAutoFsCommand}"
+                                                Height="23" Padding="8,0" FontSize="11" Margin="6,0,0,0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Volume Label + Live Preview -->
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="Etiqueta" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding LabelPreviewHint}" FontSize="10.5" Foreground="{StaticResource BrushNavySecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBox Text="{Binding VolumeLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         MaxLength="15"
+                                         IsEnabled="{Binding CanChangeOptions}"
+                                         Style="{StaticResource AppleTextBoxStyle}"
+                                         Margin="0,0,0,9" />
+
+                                <!-- Smart Batch Toggles -->
+                                <CheckBox Content="Numerar lote (01, 02…)"
+                                          IsChecked="{Binding AutoNumberLabels, Mode=TwoWay}"
+                                          IsEnabled="{Binding CanChangeOptions}"
+                                          Style="{StaticResource ModernCheckBoxStyle}"
+                                          Margin="0,0,0,8" />
+
+                                <CheckBox Content="Formato rápido"
+                                          IsChecked="{Binding IsQuickFormat, Mode=TwoWay}"
+                                          IsEnabled="{Binding CanChangeOptions}"
+                                          Style="{StaticResource ModernCheckBoxStyle}"
+                                          Margin="0,0,0,8" />
+
+                                <CheckBox Content="Extracción segura al terminar"
+                                          IsChecked="{Binding EjectAfterFormat, Mode=TwoWay}"
+                                          IsEnabled="{Binding CanChangeOptions}"
+                                          Style="{StaticResource ModernCheckBoxStyle}"
+                                          Margin="0,0,0,8" />
+
+                                <!-- Global Progress Block (During Formatting) -->
+                                <StackPanel Margin="0,4,0,6">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFormattingActive}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+
+                                    <Grid Margin="0,0,0,5">
+                                        <TextBlock Text="Progreso total" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" />
+                                        <TextBlock Text="{Binding OverallProgressMessage}" FontSize="11.5" FontWeight="Medium" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <ProgressBar Value="{Binding OverallProgressPercentage}" Style="{StaticResource ModernProgressBarStyle}" Margin="0,0,0,8" />
+                                    <Button Content="Cancelar" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding CancelFormatCommand}" Height="28" Foreground="#FF3B30" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Primary Action CTA -->
+                        <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                            <Button Style="{StaticResource PrimaryActionButtonStyle}" Height="46" Command="{Binding FormatCommand}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="Formatear ahora" FontSize="14.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding SelectedSubtitle}" FontSize="11" Opacity="0.86" HorizontalAlignment="Center" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock Text="Motor nativo Win32 · Revalidación física previa"
+                                       FontSize="10.5" Foreground="{StaticResource BrushNavySecondary}"
+                                       HorizontalAlignment="Center" Margin="0,7,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
-    </Grid>
+    </Border>
 </Window>

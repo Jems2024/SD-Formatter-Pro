@@ -13,7 +13,8 @@ public interface IFormattingService
         DeviceInfo targetDevice,
         FormatOptions options,
         IProgress<FormatProgressInfo> progress,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        int? batchSequenceNumber = null);
 }
 
 public class FormattingService : IFormattingService
@@ -39,27 +40,29 @@ public class FormattingService : IFormattingService
         DeviceInfo targetDevice,
         FormatOptions options,
         IProgress<FormatProgressInfo> progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? batchSequenceNumber = null)
     {
         var stopwatch = Stopwatch.StartNew();
         string resolvedFs = options.ResolveFileSystemForCapacity(targetDevice.CapacityBytes);
-        string volumeLabel = string.IsNullOrWhiteSpace(options.VolumeLabel) ? "SD_CARD" : options.VolumeLabel.Trim();
+        int? seq = options.AutoNumberLabels ? batchSequenceNumber : null;
+        string volumeLabel = FormatOptions.SanitizeVolumeLabel(options.VolumeLabel, resolvedFs, seq);
+        string normalizedDrive = DeviceInfo.NormalizeDriveLetter(targetDevice.DriveLetter);
 
-        _logger.Info($"Starting format request for Port {targetDevice.PortNumber} ({targetDevice.DriveLetter}) - Target FS: {resolvedFs}, DryRun: {options.IsDryRun}");
+        _logger.Info($"Starting format request for Port {targetDevice.PortNumber} ({normalizedDrive}) - Target FS: {resolvedFs}, Label: '{volumeLabel}', DryRun: {options.IsDryRun}");
 
         // 1. REVALIDATE IMMEDIATELY BEFORE FORMATTING (Safety Gate)
         progress.Report(new FormatProgressInfo
         {
-            Percentage = 5,
+            Percentage = 8,
             Status = FormatJobStatus.Preparing,
-            StepMessage = "Verificando seguridad del dispositivo..."
+            StepMessage = "Verificando seguridad..."
         });
 
-        // Re-read physical device to ensure it wasn't swapped/unplugged
-        var freshDevice = _deviceDetector.GetDeviceByDriveLetter(targetDevice.DriveLetter);
+        var freshDevice = _deviceDetector.GetDeviceByDriveLetter(normalizedDrive);
         if (freshDevice == null && !options.IsDryRun)
         {
-            _logger.Warn($"Device at {targetDevice.DriveLetter} was removed before formatting could start.");
+            _logger.Warn($"Device at {normalizedDrive} was removed before formatting could start.");
             progress.Report(new FormatProgressInfo
             {
                 Percentage = 0,
@@ -75,7 +78,7 @@ public class FormattingService : IFormattingService
             var reval = _safetyValidator.RevalidateBeforeFormat(freshDevice, targetDevice);
             if (!reval.IsSafe)
             {
-                _logger.Warn($"Safety revalidation failed for {targetDevice.DriveLetter}: {reval.TechnicalReason}");
+                _logger.Warn($"Safety revalidation failed for {normalizedDrive}: {reval.TechnicalReason}");
                 progress.Report(new FormatProgressInfo
                 {
                     Percentage = 0,
@@ -87,16 +90,38 @@ public class FormattingService : IFormattingService
             }
         }
 
+        // Check Windows 32 GB FAT32 boundary proactively before touching volume
+        if (FormatOptions.IsOversizedForWindowsFat32(resolvedFs, targetDevice.CapacityBytes))
+        {
+            const string fat32LimitMsg = "FAT32 máx. 32 GB en Windows (usa AUTO o exFAT)";
+            _logger.Warn($"Blocked FAT32 on >32GB media ({targetDevice.CapacityFormatted}) at {normalizedDrive}.");
+            progress.Report(new FormatProgressInfo
+            {
+                Percentage = 0,
+                Status = FormatJobStatus.Failed,
+                StepMessage = fat32LimitMsg
+            });
+            RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, fat32LimitMsg, options.IsDryRun);
+            return FormatResult.Failed(fat32LimitMsg, stopwatch.Elapsed);
+        }
+
         // 2. DRY-RUN MODE SIMULATION
         if (options.IsDryRun)
         {
             return await ExecuteDryRunAsync(targetDevice, options, resolvedFs, volumeLabel, progress, stopwatch, cancellationToken);
         }
 
-        // 3. REAL FORMATTING EXECUTION
+        // 3. NATIVE WIN32 FMIFS FORMATTING EXECUTION (Zero PowerShell overhead, zero command injection)
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (string.IsNullOrEmpty(normalizedDrive))
+            {
+                return FormatResult.Failed("Sin letra de unidad asignada", stopwatch.Elapsed);
+            }
+
+            char driveChar = normalizedDrive[0];
 
             progress.Report(new FormatProgressInfo
             {
@@ -105,53 +130,42 @@ public class FormattingService : IFormattingService
                 StepMessage = $"Formateando {resolvedFs}..."
             });
 
-            // Clean drive letter e.g. "E:" -> "E"
-            string driveLetterClean = targetDevice.DriveLetter.TrimEnd('\\', ':').ToUpperInvariant();
+            int lastReportedPct = 20;
+            var outcome = await Task.Run(() =>
+                NativeStorageInterop.FormatVolumeNative(
+                    driveChar,
+                    resolvedFs,
+                    volumeLabel,
+                    options.QuickFormat,
+                    nativePct =>
+                    {
+                        // Map native 0..100% into 20..82% UI range (leaving 82..100% for verification & flush)
+                        int mapped = 20 + (int)Math.Round(nativePct * 0.62);
+                        if (mapped > lastReportedPct)
+                        {
+                            lastReportedPct = mapped;
+                            progress.Report(new FormatProgressInfo
+                            {
+                                Percentage = mapped,
+                                Status = FormatJobStatus.Formatting,
+                                StepMessage = $"Formateando {resolvedFs} ({mapped}%)..."
+                            });
+                        }
+                    },
+                    cancellationToken),
+                cancellationToken);
 
-            // Perform controlled format via Windows PowerShell Storage command
-            // We use ProcessStartInfo with explicit argument list to guarantee NO command injection
-            var startInfo = new ProcessStartInfo
+            if (outcome.WasCancelled)
             {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"Format-Volume -DriveLetter '{driveLetterClean}' -FileSystem '{resolvedFs}' -NewFileSystemLabel '{volumeLabel}' -Full:{(options.QuickFormat ? "$false" : "$true")} -Force -Confirm:$false\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            progress.Report(new FormatProgressInfo
-            {
-                Percentage = 45,
-                Status = FormatJobStatus.Formatting,
-                StepMessage = $"Escribiendo sistema de archivos {resolvedFs}..."
-            });
-
-            using var process = new Process { StartInfo = startInfo };
-            process.Start();
-
-            // Progress tick simulation while process formats
-            for (int p = 50; p <= 80; p += 5)
-            {
-                await Task.Delay(300, cancellationToken);
-                if (process.HasExited) break;
-                progress.Report(new FormatProgressInfo
-                {
-                    Percentage = p,
-                    Status = FormatJobStatus.Formatting,
-                    StepMessage = $"Formateando {resolvedFs} ({p}%)..."
-                });
+                throw new OperationCanceledException(cancellationToken);
             }
 
-            await process.WaitForExitAsync(cancellationToken);
-            string stdOut = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-            string stdErr = await process.StandardError.ReadToEndAsync(cancellationToken);
-
-            if (process.ExitCode != 0)
+            if (!outcome.Success)
             {
-                _logger.Error($"Format-Volume failed with exit code {process.ExitCode}: {stdErr}");
-                // Check if device was disconnected during execution
-                if (!Directory.Exists($"{driveLetterClean}:\\"))
+                string err = outcome.ErrorMessage ?? "Error al formatear";
+                _logger.Error($"Native FMIFS FormatEx failed on {normalizedDrive}: {err}");
+
+                if (!Directory.Exists($"{driveChar}:\\"))
                 {
                     progress.Report(new FormatProgressInfo
                     {
@@ -167,23 +181,34 @@ public class FormattingService : IFormattingService
                 {
                     Percentage = 0,
                     Status = FormatJobStatus.Failed,
-                    StepMessage = "Error al formatear"
+                    StepMessage = err
                 });
-                RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, stdErr, false);
-                return FormatResult.Failed(stdErr, stopwatch.Elapsed);
+                RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, err, false);
+                return FormatResult.Failed(err, stopwatch.Elapsed);
             }
 
-            // 4. POST-FORMAT VERIFICATION
+            // Quick format completes instantly in FMIFS; show smooth transition into verification
+            if (lastReportedPct < 75)
+            {
+                progress.Report(new FormatProgressInfo
+                {
+                    Percentage = 75,
+                    Status = FormatJobStatus.Formatting,
+                    StepMessage = $"Tabla {resolvedFs} creada..."
+                });
+            }
+
+            // 4. POST-FORMAT VERIFICATION & NAND CACHE FLUSH
             if (options.VerifyAfterFormat)
             {
                 progress.Report(new FormatProgressInfo
                 {
-                    Percentage = 85,
+                    Percentage = 88,
                     Status = FormatJobStatus.Verifying,
-                    StepMessage = "Verificando volumen y montaje..."
+                    StepMessage = "Verificando lectura y escritura..."
                 });
 
-                bool verified = await VerifyFormattedVolumeAsync(driveLetterClean, resolvedFs, cancellationToken);
+                bool verified = await VerifyFormattedVolumeAsync(driveChar, resolvedFs, cancellationToken);
                 if (!verified)
                 {
                     progress.Report(new FormatProgressInfo
@@ -197,23 +222,39 @@ public class FormattingService : IFormattingService
                 }
             }
 
-            // SUCCESS!
-            stopwatch.Stop();
-            _logger.Info($"Format successful for {targetDevice.DriveLetter} in {stopwatch.Elapsed.TotalSeconds:F1}s.");
+            // Always flush filesystem buffers to physical SD card NAND
+            await Task.Run(() => NativeStorageInterop.FlushVolumeBuffers(driveChar), cancellationToken);
 
+            // 5. OPTIONAL SAFE DISMOUNT & EJECT ("Lista para retirar")
+            bool wasEjected = false;
+            if (options.EjectAfterFormat)
+            {
+                progress.Report(new FormatProgressInfo
+                {
+                    Percentage = 96,
+                    Status = FormatJobStatus.Verifying,
+                    StepMessage = "Preparando extracción segura..."
+                });
+                wasEjected = await Task.Run(() => NativeStorageInterop.SafeDismountAndEject(driveChar), cancellationToken);
+            }
+
+            stopwatch.Stop();
+            _logger.Info($"Format successful for {normalizedDrive} ({volumeLabel}, {resolvedFs}, Ejected={wasEjected}) in {stopwatch.Elapsed.TotalSeconds:F1}s.");
+
+            string doneMessage = wasEjected ? "✓ Lista para retirar" : "✓ Formateada";
             progress.Report(new FormatProgressInfo
             {
                 Percentage = 100,
                 Status = FormatJobStatus.Completed,
-                StepMessage = "✓ Formateada correctamente"
+                StepMessage = doneMessage
             });
 
             RecordHistory(targetDevice, resolvedFs, true, stopwatch.Elapsed.TotalSeconds, null, false);
-            return FormatResult.Succeeded(stopwatch.Elapsed, resolvedFs, volumeLabel);
+            return FormatResult.Succeeded(stopwatch.Elapsed, resolvedFs, volumeLabel, wasEjected);
         }
         catch (OperationCanceledException)
         {
-            _logger.Warn($"Format cancelled for {targetDevice.DriveLetter}");
+            _logger.Warn($"Format cancelled for {normalizedDrive}");
             progress.Report(new FormatProgressInfo
             {
                 Percentage = 0,
@@ -224,7 +265,7 @@ public class FormattingService : IFormattingService
         }
         catch (IOException ioEx)
         {
-            _logger.Error($"IO error during format on {targetDevice.DriveLetter}: {ioEx.Message}");
+            _logger.Error($"IO error during format on {normalizedDrive}: {ioEx.Message}");
             progress.Report(new FormatProgressInfo
             {
                 Percentage = 0,
@@ -236,7 +277,7 @@ public class FormattingService : IFormattingService
         }
         catch (Exception ex)
         {
-            _logger.Error($"Unexpected error formatting {targetDevice.DriveLetter}", ex);
+            _logger.Error($"Unexpected error formatting {normalizedDrive}", ex);
             progress.Report(new FormatProgressInfo
             {
                 Percentage = 0,
@@ -248,28 +289,25 @@ public class FormattingService : IFormattingService
         }
     }
 
-    private async Task<bool> VerifyFormattedVolumeAsync(string driveLetter, string expectedFs, CancellationToken cancellationToken)
+    private async Task<bool> VerifyFormattedVolumeAsync(char driveLetterChar, string expectedFs, CancellationToken cancellationToken)
     {
         try
         {
-            // Give Windows 1 second to remount cleanly
-            await Task.Delay(1000, cancellationToken);
-            var drive = new DriveInfo($"{driveLetter}:\\");
+            await Task.Delay(500, cancellationToken);
+            var drive = new DriveInfo($"{driveLetterChar}:\\");
             if (!drive.IsReady)
             {
-                await Task.Delay(1000, cancellationToken);
-                drive = new DriveInfo($"{driveLetter}:\\");
+                await Task.Delay(800, cancellationToken);
+                drive = new DriveInfo($"{driveLetterChar}:\\");
             }
 
             if (!drive.IsReady) return false;
 
-            // Verify filesystem
             if (!string.Equals(drive.DriveFormat, expectedFs, StringComparison.OrdinalIgnoreCase))
             {
                 _logger.Warn($"Filesystem mismatch in verification: Expected {expectedFs}, got {drive.DriveFormat}");
             }
 
-            // Perform write/read test file
             string testFile = Path.Combine(drive.RootDirectory.FullName, ".sd_formatter_verify.tmp");
             await File.WriteAllTextAsync(testFile, "SDFormatterPro Verification Test", cancellationToken);
             string readBack = await File.ReadAllTextAsync(testFile, cancellationToken);
@@ -293,15 +331,15 @@ public class FormattingService : IFormattingService
         Stopwatch stopwatch,
         CancellationToken cancellationToken)
     {
-        _logger.Info($"Simulating format (DRY RUN) for {targetDevice.DriveLetter} ({targetDevice.CapacityFormatted})");
+        _logger.Info($"Simulating format (DRY RUN) for {targetDevice.DriveLetter} ({targetDevice.CapacityFormatted}) -> {volumeLabel}");
 
         progress.Report(new FormatProgressInfo
         {
             Percentage = 15,
             Status = FormatJobStatus.Preparing,
-            StepMessage = "Simulando: Preparando partición..."
+            StepMessage = "Simulando preparación..."
         });
-        await Task.Delay(500, cancellationToken);
+        await Task.Delay(350, cancellationToken);
 
         for (int p = 30; p <= 85; p += 15)
         {
@@ -310,32 +348,36 @@ public class FormattingService : IFormattingService
             {
                 Percentage = p,
                 Status = FormatJobStatus.Formatting,
-                StepMessage = $"Simulando: Formateando {resolvedFs} ({p}%)..."
+                StepMessage = $"Simulando {resolvedFs} ({p}%)..."
             });
-            await Task.Delay(400, cancellationToken);
+            await Task.Delay(300, cancellationToken);
         }
 
         if (options.VerifyAfterFormat)
         {
             progress.Report(new FormatProgressInfo
             {
-                Percentage = 95,
+                Percentage = 94,
                 Status = FormatJobStatus.Verifying,
-                StepMessage = "Simulando: Verificando montaje..."
+                StepMessage = "Simulando verificación..."
             });
-            await Task.Delay(400, cancellationToken);
+            await Task.Delay(300, cancellationToken);
         }
 
         stopwatch.Stop();
+        string doneMsg = options.EjectAfterFormat
+            ? "✓ Lista para retirar (Simulación)"
+            : "✓ Formateada (Simulación)";
+
         progress.Report(new FormatProgressInfo
         {
             Percentage = 100,
             Status = FormatJobStatus.Completed,
-            StepMessage = "✓ Formateada correctamente (Simulación)"
+            StepMessage = doneMsg
         });
 
         RecordHistory(targetDevice, resolvedFs, true, stopwatch.Elapsed.TotalSeconds, null, true);
-        return FormatResult.Succeeded(stopwatch.Elapsed, resolvedFs, volumeLabel);
+        return FormatResult.Succeeded(stopwatch.Elapsed, resolvedFs, volumeLabel, options.EjectAfterFormat);
     }
 
     private void RecordHistory(DeviceInfo device, string newFs, bool success, double durationSec, string? error, bool isDryRun)
@@ -343,7 +385,7 @@ public class FormattingService : IFormattingService
         _history.AddEntry(new HistoryEntry
         {
             PortNumber = device.PortNumber,
-            DriveLetter = device.DriveLetter,
+            DriveLetter = DeviceInfo.NormalizeDriveLetter(device.DriveLetter),
             Model = device.Model,
             Capacity = device.CapacityFormatted,
             PreviousFileSystem = device.CurrentFileSystem,

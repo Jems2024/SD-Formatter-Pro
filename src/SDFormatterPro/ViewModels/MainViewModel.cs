@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Media;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +25,8 @@ public class MainViewModel : ViewModelBase
     private readonly IHistoryService _historyService;
     private readonly ILoggingService _logger;
 
-    private readonly DispatcherTimer _autoRefreshTimer;
+    private readonly DispatcherTimer _fallbackRefreshTimer;
+    private readonly DispatcherTimer _hardwareEventDebounceTimer;
     private CancellationTokenSource? _formatCancellationTokenSource;
 
     private string _appTitle = "SD Formatter Pro";
@@ -32,6 +34,7 @@ public class MainViewModel : ViewModelBase
     private bool _isAdmin;
     private bool _isDryRun;
     private bool _isRefreshing;
+    private bool _pendingRefreshAfterCurrent;
     private bool _isFormattingActive;
     private bool _selectAll = true;
     private bool _updatingSelectAllInternally;
@@ -39,6 +42,8 @@ public class MainViewModel : ViewModelBase
     private TargetFileSystem _targetFileSystem = TargetFileSystem.exFAT;
     private bool _isQuickFormat = true;
     private string _volumeLabel = "SD_CARD";
+    private bool _autoNumberLabels;
+    private bool _ejectAfterFormat;
 
     private double _overallProgressPercentage;
     private string _overallProgressMessage = string.Empty;
@@ -71,6 +76,7 @@ public class MainViewModel : ViewModelBase
         FormatCommand = new RelayCommand(async () => await ExecuteFormatWorkflowAsync(), () => CanStartFormat());
         CancelFormatCommand = new RelayCommand(CancelFormat, () => _isFormattingActive);
         DismissBannerCommand = new RelayCommand(() => HasCompletionBanner = false);
+        SwitchToAutoFsCommand = new RelayCommand(() => TargetFileSystem = TargetFileSystem.Auto);
         ElevateAdminCommand = new RelayCommand(ElevateAdministrator);
         OpenSettingsCommand = new RelayCommand(OpenSettings);
         OpenHistoryCommand = new RelayCommand(OpenHistory);
@@ -78,19 +84,31 @@ public class MainViewModel : ViewModelBase
 
         _deviceDetector.DevicesRefreshed += OnDevicesRefreshed;
 
-        // Auto refresh timer
-        _autoRefreshTimer = new DispatcherTimer
+        // Coalesces bursts of WM_DEVICECHANGE messages (e.g. plugging in a 10-slot USB hub) into ONE scan
+        _hardwareEventDebounceTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(Math.Max(2, _settingsService.CurrentSettings.AutoRefreshIntervalSeconds))
+            Interval = TimeSpan.FromMilliseconds(420)
         };
-        _autoRefreshTimer.Tick += async (s, e) =>
+        _hardwareEventDebounceTimer.Tick += async (s, e) =>
+        {
+            _hardwareEventDebounceTimer.Stop();
+            await RefreshDevicesAsync(isBackground: false);
+        };
+
+        // Low-frequency fallback timer (30s) so idle CPU stays near 0% while WM_DEVICECHANGE handles hot-swap instantly
+        int fallbackSec = Math.Max(15, _settingsService.CurrentSettings.AutoRefreshIntervalSeconds);
+        _fallbackRefreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(fallbackSec)
+        };
+        _fallbackRefreshTimer.Tick += async (s, e) =>
         {
             if (!_isFormattingActive && !_isRefreshing)
             {
                 await RefreshDevicesAsync(isBackground: true);
             }
         };
-        _autoRefreshTimer.Start();
+        _fallbackRefreshTimer.Start();
     }
 
     public string AppTitle
@@ -192,6 +210,8 @@ public class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsAutoFsSelected));
                 OnPropertyChanged(nameof(IsExFatFsSelected));
                 OnPropertyChanged(nameof(IsFat32FsSelected));
+                OnPropertyChanged(nameof(Fat32LargeCardWarningVisible));
+                OnPropertyChanged(nameof(LabelPreviewHint));
             }
         }
     }
@@ -214,6 +234,10 @@ public class MainViewModel : ViewModelBase
         set { if (value) TargetFileSystem = TargetFileSystem.FAT32; }
     }
 
+    public bool Fat32LargeCardWarningVisible =>
+        _targetFileSystem == TargetFileSystem.FAT32 &&
+        Devices.Any(d => d.IsSelected && d.Device.CapacityBytes > FormatOptions.Fat32MaxWindowsBytes);
+
     public bool IsQuickFormat
     {
         get => _isQuickFormat;
@@ -223,7 +247,55 @@ public class MainViewModel : ViewModelBase
     public string VolumeLabel
     {
         get => _volumeLabel;
-        set => SetProperty(ref _volumeLabel, value);
+        set
+        {
+            if (SetProperty(ref _volumeLabel, value))
+            {
+                OnPropertyChanged(nameof(LabelPreviewHint));
+            }
+        }
+    }
+
+    public bool AutoNumberLabels
+    {
+        get => _autoNumberLabels;
+        set
+        {
+            if (SetProperty(ref _autoNumberLabels, value))
+            {
+                _settingsService.CurrentSettings.AutoNumberLabels = value;
+                _settingsService.Save();
+                OnPropertyChanged(nameof(LabelPreviewHint));
+            }
+        }
+    }
+
+    public bool EjectAfterFormat
+    {
+        get => _ejectAfterFormat;
+        set
+        {
+            if (SetProperty(ref _ejectAfterFormat, value))
+            {
+                _settingsService.CurrentSettings.EjectAfterFormat = value;
+                _settingsService.Save();
+            }
+        }
+    }
+
+    public string LabelPreviewHint
+    {
+        get
+        {
+            string sampleFs = _targetFileSystem == TargetFileSystem.FAT32 ? "FAT32" : "exFAT";
+            if (_autoNumberLabels)
+            {
+                string p1 = FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs, 1);
+                string p2 = FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs, 2);
+                return $"Ej.: {p1}, {p2}…";
+            }
+            return $"Etiqueta final: {FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs)}";
+        }
     }
 
     public double OverallProgressPercentage
@@ -261,6 +333,7 @@ public class MainViewModel : ViewModelBase
     public ICommand FormatCommand { get; }
     public ICommand CancelFormatCommand { get; }
     public ICommand DismissBannerCommand { get; }
+    public ICommand SwitchToAutoFsCommand { get; }
     public ICommand ElevateAdminCommand { get; }
     public ICommand OpenSettingsCommand { get; }
     public ICommand OpenHistoryCommand { get; }
@@ -292,7 +365,9 @@ public class MainViewModel : ViewModelBase
         _isDryRun = s.IsDryRun;
         _targetFileSystem = s.DefaultFileSystem;
         _volumeLabel = s.DefaultVolumeLabel;
+        _autoNumberLabels = s.AutoNumberLabels;
         _isQuickFormat = s.QuickFormatDefault;
+        _ejectAfterFormat = s.EjectAfterFormat;
     }
 
     public async Task InitializeAsync()
@@ -300,9 +375,27 @@ public class MainViewModel : ViewModelBase
         await RefreshDevicesAsync();
     }
 
+    /// <summary>
+    /// Debounces rapid Windows WM_DEVICECHANGE notifications into a single clean hardware scan.
+    /// </summary>
+    public void RequestHardwareRefreshDebounced()
+    {
+        if (_isFormattingActive) return;
+        _hardwareEventDebounceTimer.Stop();
+        _hardwareEventDebounceTimer.Start();
+    }
+
     public async Task RefreshDevicesAsync(bool isBackground = false)
     {
-        if (IsRefreshing || IsFormattingActive) return;
+        if (IsFormattingActive) return;
+
+        if (IsRefreshing)
+        {
+            // Queue one follow-up refresh so hot-swap events arriving mid-scan are never lost
+            _pendingRefreshAfterCurrent = true;
+            return;
+        }
+
         IsRefreshing = true;
 
         try
@@ -322,18 +415,42 @@ public class MainViewModel : ViewModelBase
                     .Select(d => d.GetHardwareKey())
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+                var emptySlotDrives = visibleDevices
+                    .Where(d => d.IsEmptyReaderSlot)
+                    .Select(d => DeviceInfo.NormalizeDriveLetter(d.DriveLetter))
+                    .Where(l => !string.IsNullOrEmpty(l))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
                 // 1. Remove cards that were physically unplugged or swapped out
                 for (int i = Devices.Count - 1; i >= 0; i--)
                 {
-                    if (!incomingKeys.Contains(Devices[i].Device.GetHardwareKey()))
+                    var card = Devices[i];
+                    if (incomingKeys.Contains(card.Device.GetHardwareKey()))
                     {
-                        Devices.RemoveAt(i);
+                        continue;
                     }
+
+                    // Keep safely-ejected card visible as "✓ Lista para retirar" if reader slot is still present
+                    if (card.IsCompleted && card.WasEjected &&
+                        emptySlotDrives.Contains(DeviceInfo.NormalizeDriveLetter(card.DriveLetter)))
+                    {
+                        continue;
+                    }
+
+                    Devices.RemoveAt(i);
                 }
 
                 // 2. Update existing cards in-place (preserving Completed / Failed status!) or insert newly connected cards
                 foreach (var device in visibleDevices)
                 {
+                    string cleanLetter = DeviceInfo.NormalizeDriveLetter(device.DriveLetter);
+                    if (device.IsEmptyReaderSlot &&
+                        Devices.Any(c => c.IsCompleted && c.WasEjected &&
+                                         string.Equals(DeviceInfo.NormalizeDriveLetter(c.DriveLetter), cleanLetter, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
                     string hwKey = device.GetHardwareKey();
                     var existingCard = Devices.FirstOrDefault(c =>
                         string.Equals(c.Device.GetHardwareKey(), hwKey, StringComparison.OrdinalIgnoreCase));
@@ -365,14 +482,7 @@ public class MainViewModel : ViewModelBase
                 UpdateSummaryMetrics();
             }
 
-            if (Application.Current?.Dispatcher != null)
-            {
-                Application.Current.Dispatcher.Invoke(ReconcileOnUi);
-            }
-            else
-            {
-                ReconcileOnUi();
-            }
+            InvokeUi(ReconcileOnUi);
         }
         catch (Exception ex)
         {
@@ -382,18 +492,17 @@ public class MainViewModel : ViewModelBase
         {
             IsRefreshing = false;
         }
+
+        if (_pendingRefreshAfterCurrent && !IsFormattingActive)
+        {
+            _pendingRefreshAfterCurrent = false;
+            await RefreshDevicesAsync(isBackground: false);
+        }
     }
 
     private void OnDevicesRefreshed(object? sender, EventArgs e)
     {
-        if (Application.Current?.Dispatcher != null)
-        {
-            Application.Current.Dispatcher.Invoke(UpdateSummaryMetrics);
-        }
-        else
-        {
-            UpdateSummaryMetrics();
-        }
+        InvokeUi(UpdateSummaryMetrics);
     }
 
     public void UpdateSummaryMetrics()
@@ -412,6 +521,7 @@ public class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(CompletedCount));
         OnPropertyChanged(nameof(ExcludedCount));
         OnPropertyChanged(nameof(SelectedSubtitle));
+        OnPropertyChanged(nameof(Fat32LargeCardWarningVisible));
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -455,13 +565,13 @@ public class MainViewModel : ViewModelBase
         {
             FileSystem = _targetFileSystem,
             VolumeLabel = _volumeLabel,
+            AutoNumberLabels = _autoNumberLabels,
             QuickFormat = _isQuickFormat,
             VerifyAfterFormat = _settingsService.CurrentSettings.VerifyAfterFormat,
-            EjectAfterFormat = _settingsService.CurrentSettings.EjectAfterFormat,
+            EjectAfterFormat = _ejectAfterFormat,
             IsDryRun = isDryRunSnapshot
         };
 
-        // Mark all selected cards as Queued
         foreach (var card in selectedCards)
         {
             card.JobStatus = FormatJobStatus.Queued;
@@ -473,6 +583,7 @@ public class MainViewModel : ViewModelBase
 
         var tasks = selectedCards.Select(async (card, index) =>
         {
+            int seqNumber = index + 1;
             bool acquired = false;
             try
             {
@@ -491,7 +602,6 @@ public class MainViewModel : ViewModelBase
 
                 var progressHandler = new Progress<FormatProgressInfo>(p =>
                 {
-                    // Do not overwrite final Completed/Failed state if late async progress callback arrives
                     if (card.JobStatus == FormatJobStatus.Completed && p.Status != FormatJobStatus.Completed)
                     {
                         return;
@@ -501,14 +611,19 @@ public class MainViewModel : ViewModelBase
                     card.ProgressStepMessage = p.StepMessage;
                 });
 
-                var result = await _formattingService.FormatDeviceAsync(card.Device, formatOptions, progressHandler, token);
+                var result = await _formattingService.FormatDeviceAsync(
+                    card.Device,
+                    formatOptions,
+                    progressHandler,
+                    token,
+                    seqNumber);
 
                 if (result.Success)
                 {
                     Interlocked.Increment(ref succeededCount);
                     InvokeUi(() =>
                     {
-                        card.MarkCompleted(result.NewFileSystem, result.NewVolumeLabel, isDryRunSnapshot);
+                        card.MarkCompleted(result.NewFileSystem, result.NewVolumeLabel, isDryRunSnapshot, result.WasEjected);
                     });
 
                     completionItems.Add((index, new CompletionCardItem
@@ -516,9 +631,11 @@ public class MainViewModel : ViewModelBase
                         DriveLetter = card.DriveLetter,
                         PortLabel = card.PortLabel,
                         Capacity = card.Capacity,
-                        FileSystem = result.NewFileSystem,
+                        FileSystem = string.IsNullOrEmpty(result.NewVolumeLabel)
+                            ? result.NewFileSystem
+                            : $"{result.NewFileSystem} · {result.NewVolumeLabel}",
                         Success = true,
-                        StatusText = "✓ Formateada"
+                        StatusText = result.WasEjected ? "✓ Lista para retirar" : "✓ Formateada"
                     }));
                 }
                 else
@@ -529,7 +646,7 @@ public class MainViewModel : ViewModelBase
                     InvokeUi(() =>
                     {
                         card.ProgressPercentage = 0;
-                        card.ProgressStepMessage = disconnected ? "Dispositivo desconectado" : "Error al formatear";
+                        card.ProgressStepMessage = disconnected ? "Dispositivo desconectado" : errMsg;
                         card.JobStatus = disconnected ? FormatJobStatus.Disconnected : FormatJobStatus.Failed;
                     });
 
@@ -610,8 +727,7 @@ public class MainViewModel : ViewModelBase
             UpdateSummaryMetrics();
         }
 
-        // Refresh underlying disk snapshots WITHOUT resetting Completed/Failed states
-        await Task.Delay(700);
+        await Task.Delay(500);
         await RefreshDevicesAsync(isBackground: true);
 
         if (!wasCancelled && completionItems.Count > 0)
@@ -622,16 +738,20 @@ public class MainViewModel : ViewModelBase
                 .ToList();
 
             LastBatchAllSucceeded = succeededCount == totalToFormat;
+            string ejectSuffix = _ejectAfterFormat && LastBatchAllSucceeded ? " · Listas para retirar" : string.Empty;
             CompletionBannerText = LastBatchAllSucceeded
                 ? (totalToFormat == 1
-                    ? "✓ 1 memoria formateada correctamente"
-                    : $"✓ {succeededCount} memorias formateadas correctamente")
+                    ? $"✓ 1 memoria formateada correctamente{ejectSuffix}"
+                    : $"✓ {succeededCount} memorias formateadas correctamente{ejectSuffix}")
                 : $"{succeededCount} de {totalToFormat} memorias formateadas correctamente";
             HasCompletionBanner = true;
 
-            // Present clean confirmation dialog to the user
-            var completionVm = new CompletionDialogViewModel(orderedResults, isDryRunSnapshot);
-            RequestCompletionDialog?.Invoke(completionVm);
+            if (RequestCompletionDialog != null)
+            {
+                try { SystemSounds.Asterisk.Play(); } catch { /* ignore audio failure */ }
+                var completionVm = new CompletionDialogViewModel(orderedResults, isDryRunSnapshot);
+                RequestCompletionDialog.Invoke(completionVm);
+            }
         }
     }
 
@@ -675,7 +795,12 @@ public class MainViewModel : ViewModelBase
     {
         var vm = new SettingsViewModel(_settingsService, _logger);
         RequestSettingsDialog?.Invoke(vm);
-        IsDryRun = _settingsService.CurrentSettings.IsDryRun;
+        LoadSettings();
+        OnPropertyChanged(nameof(IsDryRun));
+        OnPropertyChanged(nameof(DryRunBannerVisible));
+        OnPropertyChanged(nameof(AutoNumberLabels));
+        OnPropertyChanged(nameof(EjectAfterFormat));
+        OnPropertyChanged(nameof(LabelPreviewHint));
     }
 
     private void OpenHistory()
@@ -689,10 +814,10 @@ public class MainViewModel : ViewModelBase
         MessageBox.Show(
             "SD Formatter Pro\n\n" +
             "Herramienta minimalista y segura para el formateo simultáneo de múltiples tarjetas SD y microSD.\n\n" +
-            "Protección integrada:\n" +
-            "• Bloqueo estricto de unidades del sistema, discos de arranque y discos fijos internos.\n" +
-            "• Discos USB externos (SSD/HDD) excluidos de la selección automática.\n" +
-            "• Revalidación física antes de formatear cada memoria.",
+            "Tecnología y seguridad:\n" +
+            "• Motor nativo Win32 (FMIFS) sin procesos externos.\n" +
+            "• Bloqueo estricto de discos internos, arranque y unidades del sistema.\n" +
+            "• Vaciado de caché NAND y extracción segura opcional al finalizar.",
             "Acerca de SD Formatter Pro",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

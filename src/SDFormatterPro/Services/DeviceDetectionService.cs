@@ -53,9 +53,10 @@ public class DeviceDetectionService : IDeviceDetectionService
     {
         lock (_lockObj)
         {
-            string target = driveLetter.TrimEnd('\\').ToUpperInvariant();
+            string target = DeviceInfo.NormalizeDriveLetter(driveLetter);
+            if (string.IsNullOrEmpty(target)) return null;
             return _detectedDevices.FirstOrDefault(d =>
-                string.Equals(d.DriveLetter.TrimEnd('\\'), target, StringComparison.OrdinalIgnoreCase));
+                string.Equals(DeviceInfo.NormalizeDriveLetter(d.DriveLetter), target, StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -96,8 +97,11 @@ public class DeviceDetectionService : IDeviceDetectionService
             var logicalDriveDict = new Dictionary<string, DriveInfo>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in logicalDrives)
             {
-                string key = d.Name.TrimEnd('\\').ToUpperInvariant();
-                logicalDriveDict[key] = d;
+                string key = DeviceInfo.NormalizeDriveLetter(d.Name);
+                if (!string.IsNullOrEmpty(key))
+                {
+                    logicalDriveDict[key] = d;
+                }
             }
 
             // 2. Query WMI Win32_DiskDrive for detailed physical disk properties
@@ -213,7 +217,7 @@ public class DeviceDetectionService : IDeviceDetectionService
             foreach (var kvp in logicalDriveDict)
             {
                 var d = kvp.Value;
-                if (d.DriveType == DriveType.Removable && !resultList.Any(x => string.Equals(x.DriveLetter.TrimEnd('\\'), kvp.Key, StringComparison.OrdinalIgnoreCase)))
+                if (d.DriveType == DriveType.Removable && !resultList.Any(x => string.Equals(DeviceInfo.NormalizeDriveLetter(x.DriveLetter), kvp.Key, StringComparison.OrdinalIgnoreCase)))
                 {
                     var fallbackDevice = new DeviceInfo
                     {
@@ -262,7 +266,7 @@ public class DeviceDetectionService : IDeviceDetectionService
         bool isWriteProtected,
         Dictionary<string, DriveInfo> driveDict)
     {
-        string cleanLetter = driveLetter.TrimEnd('\\').ToUpperInvariant();
+        string cleanLetter = DeviceInfo.NormalizeDriveLetter(driveLetter);
         string volumeLabel = string.Empty;
         string fileSystem = "Desconocido";
         long capacity = diskSize;
@@ -279,7 +283,8 @@ public class DeviceDetectionService : IDeviceDetectionService
             }
 
             string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            string winRoot = Path.GetPathRoot(winDir)?.TrimEnd('\\').ToUpperInvariant() ?? "C:";
+            string winRoot = DeviceInfo.NormalizeDriveLetter(Path.GetPathRoot(winDir));
+            if (string.IsNullOrEmpty(winRoot)) winRoot = "C:";
             if (string.Equals(cleanLetter, winRoot, StringComparison.OrdinalIgnoreCase))
             {
                 isSystem = true;
@@ -290,7 +295,7 @@ public class DeviceDetectionService : IDeviceDetectionService
         var dev = new DeviceInfo
         {
             PortNumber = portNumber,
-            DriveLetter = string.IsNullOrEmpty(cleanLetter) ? string.Empty : $"{cleanLetter}:",
+            DriveLetter = cleanLetter,
             VolumeLabel = volumeLabel,
             PhysicalDiskNumber = physicalDiskNumber,
             DeviceId = deviceId,

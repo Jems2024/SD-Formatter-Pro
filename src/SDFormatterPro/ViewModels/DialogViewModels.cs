@@ -77,8 +77,10 @@ public class SettingsViewModel : ViewModelBase
     private int _maxParallelFormats;
     private TargetFileSystem _defaultFileSystem;
     private string _defaultVolumeLabel;
+    private bool _autoNumberLabels;
     private bool _quickFormatDefault;
     private bool _verifyAfterFormat;
+    private bool _ejectAfterFormat;
     private bool _isDryRun;
     private int _autoRefreshIntervalSeconds;
 
@@ -91,8 +93,10 @@ public class SettingsViewModel : ViewModelBase
         _maxParallelFormats = s.MaxParallelFormats;
         _defaultFileSystem = s.DefaultFileSystem;
         _defaultVolumeLabel = s.DefaultVolumeLabel;
+        _autoNumberLabels = s.AutoNumberLabels;
         _quickFormatDefault = s.QuickFormatDefault;
         _verifyAfterFormat = s.VerifyAfterFormat;
+        _ejectAfterFormat = s.EjectAfterFormat;
         _isDryRun = s.IsDryRun;
         _autoRefreshIntervalSeconds = s.AutoRefreshIntervalSeconds;
 
@@ -117,6 +121,12 @@ public class SettingsViewModel : ViewModelBase
         set => SetProperty(ref _defaultVolumeLabel, value);
     }
 
+    public bool AutoNumberLabels
+    {
+        get => _autoNumberLabels;
+        set => SetProperty(ref _autoNumberLabels, value);
+    }
+
     public bool QuickFormatDefault
     {
         get => _quickFormatDefault;
@@ -127,6 +137,12 @@ public class SettingsViewModel : ViewModelBase
     {
         get => _verifyAfterFormat;
         set => SetProperty(ref _verifyAfterFormat, value);
+    }
+
+    public bool EjectAfterFormat
+    {
+        get => _ejectAfterFormat;
+        set => SetProperty(ref _ejectAfterFormat, value);
     }
 
     public bool IsDryRun
@@ -167,8 +183,10 @@ public class SettingsViewModel : ViewModelBase
         s.MaxParallelFormats = _maxParallelFormats;
         s.DefaultFileSystem = _defaultFileSystem;
         s.DefaultVolumeLabel = _defaultVolumeLabel;
+        s.AutoNumberLabels = _autoNumberLabels;
         s.QuickFormatDefault = _quickFormatDefault;
         s.VerifyAfterFormat = _verifyAfterFormat;
+        s.EjectAfterFormat = _ejectAfterFormat;
         s.IsDryRun = _isDryRun;
         s.AutoRefreshIntervalSeconds = _autoRefreshIntervalSeconds;
         _settingsService.Save();

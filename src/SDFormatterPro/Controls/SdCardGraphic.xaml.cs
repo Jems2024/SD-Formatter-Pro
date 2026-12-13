@@ -113,7 +113,17 @@ public partial class SdCardGraphic : UserControl
         if (isActive)
         {
             double clamped = Math.Clamp(ProgressPercentage, 0.0, 100.0);
-            ProgressFillBar.Height = (clamped / 100.0) * MaxFillHeight;
+            double targetHeight = (clamped / 100.0) * MaxFillHeight;
+
+            // Smooth 60 FPS Apple-style cubic ease-out fill transition
+            var fillAnim = new DoubleAnimation
+            {
+                To = targetHeight,
+                Duration = TimeSpan.FromMilliseconds(260),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            ProgressFillBar.BeginAnimation(HeightProperty, fillAnim);
+
             IconProgressText.Text = JobStatus == FormatJobStatus.Queued
                 ? "Cola"
                 : $"{Math.Round(clamped)}%";
@@ -122,6 +132,8 @@ public partial class SdCardGraphic : UserControl
         }
         else
         {
+            ProgressFillBar.BeginAnimation(HeightProperty, null);
+            ProgressFillBar.Height = 0;
             StopSpinner();
         }
     }
