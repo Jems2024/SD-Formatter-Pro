@@ -4,12 +4,12 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Configuración — SD Formatter Pro" Height="560" Width="510"
+        Title="Configuración — SD Formatter Pro" Height="590" Width="520"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{StaticResource BrushCanvas}"
         FontFamily="{StaticResource AppleFontText}">
 
-    <Grid Margin="24,22,24,20">
+    <Grid Margin="24,22,20,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+        <StackPanel Grid.Row="0" Margin="0,0,4,16">
             <TextBlock Text="Configuración"
                        FontFamily="{StaticResource AppleFontDisplay}"
                        FontSize="20" FontWeight="SemiBold"
@@ -27,7 +27,7 @@
         </StackPanel>
 
         <!-- Settings Cards Container -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,16">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Margin="0,0,0,16">
             <StackPanel>
                 <!-- Concurrency Card -->
                 <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,12">
@@ -43,49 +43,60 @@
                         <Grid Grid.Row="1">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="52" />
+                                <ColumnDefinition Width="50" />
                             </Grid.ColumnDefinitions>
-                            <Slider Grid.Column="0" Minimum="1" Maximum="16" Value="{Binding MaxParallelFormats, Mode=TwoWay}"
-                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <Border Grid.Column="1" Background="#F0F7FF" CornerRadius="8" Padding="6,4" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding MaxParallelFormats}" FontFamily="{StaticResource AppleFontDisplay}" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource BrushPrimary}" HorizontalAlignment="Center" />
+                            <Slider Grid.Column="0" Minimum="1" Maximum="16"
+                                    Value="{Binding MaxParallelFormats, Mode=TwoWay}"
+                                    Style="{StaticResource AppleSliderStyle}"
+                                    TickFrequency="1" IsSnapToTickEnabled="True"
+                                    VerticalAlignment="Center" Margin="0,0,14,0" />
+                            <Border Grid.Column="1" Background="#F0F7FF" CornerRadius="9" Padding="8,4" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding MaxParallelFormats}"
+                                           FontFamily="{StaticResource AppleFontDisplay}"
+                                           FontWeight="SemiBold" FontSize="13.5"
+                                           Foreground="{StaticResource BrushPrimary}"
+                                           HorizontalAlignment="Center" />
                             </Border>
                         </Grid>
                     </Grid>
                 </Border>
 
-                <!-- Formatting Options Card -->
+                <!-- Formatting Options Card (macOS System Settings Grouped Switch List) -->
                 <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="Valores predeterminados" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,10" />
+                        <TextBlock Text="Valores predeterminados" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,12" />
 
-                        <CheckBox IsChecked="{Binding QuickFormatDefault, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,10">
+                        <CheckBox IsChecked="{Binding QuickFormatDefault, Mode=TwoWay}" Style="{StaticResource AppleToggleSwitchStyle}" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="Formato rápido" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
                                 <TextBlock Text="Prepara el sistema de archivos en segundos." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
                             </StackPanel>
                         </CheckBox>
+                        <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,10" />
 
-                        <CheckBox IsChecked="{Binding VerifyAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,10">
+                        <CheckBox IsChecked="{Binding VerifyAfterFormat, Mode=TwoWay}" Style="{StaticResource AppleToggleSwitchStyle}" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="Verificación post-formateo" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
                                 <TextBlock Text="Comprueba lectura y escritura al terminar cada tarjeta." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
                             </StackPanel>
                         </CheckBox>
+                        <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,10" />
 
-                        <CheckBox IsChecked="{Binding EjectAfterFormat, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,10">
+                        <CheckBox IsChecked="{Binding EjectAfterFormat, Mode=TwoWay}" Style="{StaticResource AppleToggleSwitchStyle}" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="Extracción segura automática" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
-                                <TextBlock Text="Vacía la caché y desmonta las memorias para retirarlas al instante." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
+                                <TextBlock Text="Vacía la caché y desmonta las memorias al finalizar." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
                             </StackPanel>
                         </CheckBox>
+                        <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,10" />
 
-                        <CheckBox IsChecked="{Binding AutoNumberLabels, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}" Margin="0,0,0,12">
+                        <CheckBox IsChecked="{Binding AutoNumberLabels, Mode=TwoWay}" Style="{StaticResource AppleToggleSwitchStyle}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="Numerar etiquetas por lote (01, 02…)" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" />
-                                <TextBlock Text="Añade un índice correlativo a cada memoria del lote." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
+                                <TextBlock Text="Añade un índice correlativo a cada memoria." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" />
                             </StackPanel>
                         </CheckBox>
+                        <Rectangle Height="1" Fill="#F2F2F7" Margin="0,0,0,12" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -94,21 +105,20 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Etiqueta por defecto" VerticalAlignment="Center" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushNavy}" Margin="0,0,12,0" />
                             <TextBox Grid.Column="1" Text="{Binding DefaultVolumeLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     MaxLength="15"
                                      Style="{StaticResource AppleTextBoxStyle}" />
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- Developer DRY RUN Test Mode Card -->
-                <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="Modo simulación (DRY RUN)" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource BrushNavy}" Margin="0,0,0,3" />
-                        <TextBlock Text="Simula visualmente el formateo sin tocar los datos de los discos." FontSize="12" Foreground="{StaticResource BrushNavySecondary}" Margin="0,0,0,10" TextWrapping="Wrap" />
-
-                        <CheckBox IsChecked="{Binding IsDryRun, Mode=TwoWay}" Style="{StaticResource ModernCheckBoxStyle}">
-                            <TextBlock Text="Activar simulación DRY RUN" FontWeight="Medium" FontSize="12.5" Foreground="{StaticResource BrushPrimary}" />
-                        </CheckBox>
-                    </StackPanel>
+                <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" Padding="16,12" Margin="0,0,0,12">
+                    <CheckBox IsChecked="{Binding IsDryRun, Mode=TwoWay}" Style="{StaticResource AppleToggleSwitchStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Modo simulación (DRY RUN)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushNavy}" />
+                            <TextBlock Text="Simula visualmente el formateo sin tocar datos físicos." FontSize="11.5" Foreground="{StaticResource BrushNavySecondary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </CheckBox>
                 </Border>
 
                 <!-- Logs Card -->
@@ -130,9 +140,9 @@
         </ScrollViewer>
 
         <!-- Footer Buttons -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,4,0">
             <Button Content="Cancelar" Style="{StaticResource ToolbarButtonStyle}" Width="96" Height="36" Margin="0,0,8,0" Click="OnCancelClick" />
-            <Button Content="Guardar" Style="{StaticResource PrimaryActionButtonStyle}" Height="36" Padding="20,0" FontSize="13" Click="OnSaveClick" />
+            <Button Content="Guardar" Style="{StaticResource PrimaryActionButtonStyle}" Height="36" Padding="22,0" FontSize="13" Click="OnSaveClick" />
         </StackPanel>
     </Grid>
 </Window>

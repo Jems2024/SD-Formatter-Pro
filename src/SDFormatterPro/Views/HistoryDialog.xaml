@@ -4,10 +4,48 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Historial — SD Formatter Pro" Height="480" Width="740"
+        Title="Historial — SD Formatter Pro" Height="480" Width="750"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushCanvas}"
         FontFamily="{StaticResource AppleFontText}">
+
+    <Window.Resources>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F8F8FA" />
+            <Setter Property="Foreground" Value="#86868B" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="BorderBrush" Value="#EFEFF4" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="MinHeight" Value="36" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F8F8FA" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Foreground" Value="#1D1D1F" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
     <Grid Margin="24,22,24,20">
         <Grid.RowDefinitions>
@@ -31,41 +69,60 @@
                     Command="{Binding ClearHistoryCommand}" Height="32" />
         </Grid>
 
-        <!-- History DataGrid -->
-        <Border Grid.Row="1" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" Padding="4" Margin="0,0,0,14">
-            <DataGrid ItemsSource="{Binding Entries}" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#F2F2F7"
-                      Background="Transparent" BorderThickness="0" RowHeaderWidth="0" FontSize="12">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Fecha" Binding="{Binding Timestamp, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Width="135" />
-                    <DataGridTextColumn Header="Puerto" Binding="{Binding PortNumber, StringFormat='{}Puerto {0}'}" Width="75" />
-                    <DataGridTextColumn Header="Unidad" Binding="{Binding DriveLetter}" Width="65" />
-                    <DataGridTextColumn Header="Capacidad" Binding="{Binding Capacity}" Width="85" />
-                    <DataGridTextColumn Header="Anterior" Binding="{Binding PreviousFileSystem}" Width="90" />
-                    <DataGridTextColumn Header="Formato" Binding="{Binding NewFileSystem}" Width="85" />
-                    <DataGridTemplateColumn Header="Estado" Width="105">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock FontWeight="SemiBold">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Text" Value="Error" />
-                                            <Setter Property="Foreground" Value="#C4231A" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Success}" Value="True">
-                                                    <Setter Property="Text" Value="✓ Completado" />
-                                                    <Setter Property="Foreground" Value="#167928" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Tiempo" Binding="{Binding DurationSeconds, StringFormat='{}{0:F1}s'}" Width="70" />
-                </DataGrid.Columns>
-            </DataGrid>
+        <!-- History Table Card -->
+        <Border Grid.Row="1" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" CornerRadius="14" ClipToBounds="True" Margin="0,0,0,14">
+            <Grid>
+                <DataGrid ItemsSource="{Binding Entries}" AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#F2F2F7"
+                          Background="Transparent" BorderThickness="0" RowHeaderWidth="0" FontSize="12"
+                          SelectionMode="Single" CanUserResizeRows="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Fecha" Binding="{Binding Timestamp, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Width="140" />
+                        <DataGridTextColumn Header="Puerto" Binding="{Binding PortNumber, StringFormat='{}Puerto {0}'}" Width="80" />
+                        <DataGridTextColumn Header="Unidad" Binding="{Binding DriveLetter}" Width="70" />
+                        <DataGridTextColumn Header="Capacidad" Binding="{Binding Capacity}" Width="90" />
+                        <DataGridTextColumn Header="Anterior" Binding="{Binding PreviousFileSystem}" Width="95" />
+                        <DataGridTextColumn Header="Formato" Binding="{Binding NewFileSystem}" Width="85" />
+                        <DataGridTemplateColumn Header="Estado" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="Error" />
+                                                <Setter Property="Foreground" Value="#C4231A" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Success}" Value="True">
+                                                        <Setter Property="Text" Value="✓ Completado" />
+                                                        <Setter Property="Foreground" Value="#167928" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Tiempo" Binding="{Binding DurationSeconds, StringFormat='{}{0:F1}s'}" Width="75" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Clean Empty State when no history exists yet -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Entries.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="Sin operaciones registradas" FontFamily="{StaticResource AppleFontDisplay}" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource BrushNavy}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Las memorias que formatees aparecerán aquí automáticamente." FontSize="12" Foreground="{StaticResource BrushNavySecondary}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- Footer -->

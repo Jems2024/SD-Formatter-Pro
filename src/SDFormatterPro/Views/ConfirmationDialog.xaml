@@ -39,8 +39,8 @@
         <!-- Selected Devices List -->
         <Border Grid.Row="1" Background="{StaticResource BrushSurface}"
                 BorderBrush="{StaticResource BrushBorder}" BorderThickness="1"
-                CornerRadius="14" Padding="6" Margin="0,0,0,18">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                CornerRadius="14" Padding="6,6,4,6" Margin="0,0,0,18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                 <ItemsControl ItemsSource="{Binding SelectedCards}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

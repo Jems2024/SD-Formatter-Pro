@@ -200,6 +200,13 @@ public class MainViewModel : ViewModelBase
 
     public string SelectedSubtitle => $"{SelectedCount} {(SelectedCount == 1 ? "seleccionada" : "seleccionadas")}";
 
+    public string FormatButtonText => SelectedCount switch
+    {
+        <= 0 => "Formatear ahora",
+        1 => "Formatear 1 memoria",
+        _ => $"Formatear {SelectedCount} memorias"
+    };
+
     public TargetFileSystem TargetFileSystem
     {
         get => _targetFileSystem;
@@ -212,6 +219,7 @@ public class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsFat32FsSelected));
                 OnPropertyChanged(nameof(Fat32LargeCardWarningVisible));
                 OnPropertyChanged(nameof(LabelPreviewHint));
+                OnPropertyChanged(nameof(ShowLabelPreviewHint));
             }
         }
     }
@@ -252,6 +260,7 @@ public class MainViewModel : ViewModelBase
             if (SetProperty(ref _volumeLabel, value))
             {
                 OnPropertyChanged(nameof(LabelPreviewHint));
+                OnPropertyChanged(nameof(ShowLabelPreviewHint));
             }
         }
     }
@@ -266,6 +275,7 @@ public class MainViewModel : ViewModelBase
                 _settingsService.CurrentSettings.AutoNumberLabels = value;
                 _settingsService.Save();
                 OnPropertyChanged(nameof(LabelPreviewHint));
+                OnPropertyChanged(nameof(ShowLabelPreviewHint));
             }
         }
     }
@@ -283,6 +293,17 @@ public class MainViewModel : ViewModelBase
         }
     }
 
+    public bool ShowLabelPreviewHint
+    {
+        get
+        {
+            if (_autoNumberLabels) return true;
+            string sampleFs = _targetFileSystem == TargetFileSystem.FAT32 ? "FAT32" : "exFAT";
+            string sanitized = FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs);
+            return !string.Equals((_volumeLabel ?? string.Empty).Trim(), sanitized, StringComparison.Ordinal);
+        }
+    }
+
     public string LabelPreviewHint
     {
         get
@@ -292,9 +313,9 @@ public class MainViewModel : ViewModelBase
             {
                 string p1 = FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs, 1);
                 string p2 = FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs, 2);
-                return $"Ej.: {p1}, {p2}…";
+                return $"{p1}, {p2}…";
             }
-            return $"Etiqueta final: {FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs)}";
+            return FormatOptions.SanitizeVolumeLabel(_volumeLabel, sampleFs);
         }
     }
 
@@ -521,6 +542,7 @@ public class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(CompletedCount));
         OnPropertyChanged(nameof(ExcludedCount));
         OnPropertyChanged(nameof(SelectedSubtitle));
+        OnPropertyChanged(nameof(FormatButtonText));
         OnPropertyChanged(nameof(Fat32LargeCardWarningVisible));
         CommandManager.InvalidateRequerySuggested();
     }

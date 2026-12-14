@@ -27,7 +27,7 @@
     <Color x:Key="ColorCyan">#0071E3</Color>
     <Color x:Key="ColorCyanLight">#F0F7FF</Color>
 
-    <!-- Apple Green (#34C759) -->
+    <!-- Apple Green (#28CD41) -->
     <Color x:Key="ColorSuccess">#28CD41</Color>
     <Color x:Key="ColorSuccessLight">#EAFBF0</Color>
     <Color x:Key="ColorSuccessBorder">#B7F0C7</Color>
@@ -81,12 +81,112 @@
     </LinearGradientBrush>
 
     <!-- Ultra-Subtle Diffused Apple Ambient Shadows -->
-    <DropShadowEffect x:Key="EffectSoftCardShadow" BlurRadius="18" Direction="270" ShadowDepth="3" Opacity="0.045" Color="#000000" />
-    <DropShadowEffect x:Key="EffectHoverShadow" BlurRadius="22" Direction="270" ShadowDepth="5" Opacity="0.08" Color="#000000" />
-    <DropShadowEffect x:Key="EffectSegmentActiveShadow" BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.10" Color="#000000" />
+    <DropShadowEffect x:Key="EffectSoftCardShadow" BlurRadius="20" Direction="270" ShadowDepth="3" Opacity="0.04" Color="#000000" />
+    <DropShadowEffect x:Key="EffectHoverShadow" BlurRadius="24" Direction="270" ShadowDepth="5" Opacity="0.075" Color="#000000" />
+    <DropShadowEffect x:Key="EffectSegmentActiveShadow" BlurRadius="6" Direction="270" ShadowDepth="1" Opacity="0.09" Color="#000000" />
+    <DropShadowEffect x:Key="EffectSwitchKnobShadow" BlurRadius="4" Direction="270" ShadowDepth="1" Opacity="0.18" Color="#000000" />
     <DropShadowEffect x:Key="EffectButtonGlow" BlurRadius="14" Direction="270" ShadowDepth="3" Opacity="0.18" Color="#0071E3" />
 
-    <!-- Apple Minimal Pill Secondary Button (Toolbar & Secondary Actions) -->
+    <!-- =================================================================== -->
+    <!-- GLOBAL ULTRA-THIN APPLE / macOS SCROLLBAR (No classic gray blocks)  -->
+    <!-- =================================================================== -->
+    <Style x:Key="AppleScrollBarThumb" TargetType="Thumb">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="thumbBorder"
+                            Background="#C7C7CC"
+                            CornerRadius="3"
+                            Margin="1,2" />
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="thumbBorder" Property="Background" Value="#8E8E93" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="thumbBorder" Property="Background" Value="#636366" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AppleScrollBarPageButton" TargetType="RepeatButton">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ScrollBar">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="7" />
+                <Setter Property="Height" Value="Auto" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource AppleScrollBarPageButton}" Command="ScrollBar.PageUpCommand" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Style="{StaticResource AppleScrollBarThumb}" />
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource AppleScrollBarPageButton}" Command="ScrollBar.PageDownCommand" />
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="7" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="False">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource AppleScrollBarPageButton}" Command="ScrollBar.PageLeftCommand" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Style="{StaticResource AppleScrollBarThumb}" />
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Style="{StaticResource AppleScrollBarPageButton}" Command="ScrollBar.PageRightCommand" />
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- =================================================================== -->
+    <!-- BUTTONS                                                             -->
+    <!-- =================================================================== -->
+
+    <!-- Apple Minimal Pill Secondary Button -->
     <Style x:Key="ToolbarButtonStyle" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppleFontText}" />
         <Setter Property="Background" Value="#FFFFFF" />
@@ -104,7 +204,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="16"
+                            CornerRadius="15"
                             SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                     </Border>
@@ -132,9 +232,9 @@
         <Setter Property="Background" Value="{StaticResource BrushPrimary}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="22,12" />
+        <Setter Property="Padding" Value="18,0" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Effect" Value="{StaticResource EffectButtonGlow}" />
         <Setter Property="Template">
@@ -142,7 +242,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="border"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="14"
+                            CornerRadius="12"
                             SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                     </Border>
@@ -154,8 +254,8 @@
                             <Setter TargetName="border" Property="Background" Value="#0062C4" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="border" Property="Background" Value="#D2D2D7" />
-                            <Setter Property="Foreground" Value="#86868B" />
+                            <Setter TargetName="border" Property="Background" Value="#EBEBF0" />
+                            <Setter Property="Foreground" Value="#AEAEB2" />
                             <Setter Property="Effect" Value="{x:Null}" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
@@ -165,7 +265,11 @@
         </Setter>
     </Style>
 
-    <!-- Apple Circular / Soft-Rounded Checkbox -->
+    <!-- =================================================================== -->
+    <!-- CHECKBOX (Squircle for Card Selection) & APPLE PILL TOGGLE SWITCH   -->
+    <!-- =================================================================== -->
+
+    <!-- Apple Rounded-Squircle Checkbox (Distinct from radio buttons!) -->
     <Style x:Key="ModernCheckBoxStyle" TargetType="CheckBox">
         <Setter Property="FontFamily" Value="{StaticResource AppleFontText}" />
         <Setter Property="Foreground" Value="{StaticResource BrushNavy}" />
@@ -176,7 +280,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
-                        <Border x:Name="checkBorder" Width="18" Height="18" CornerRadius="9"
+                        <Border x:Name="checkBorder" Width="18" Height="18" CornerRadius="5.5"
                                 BorderBrush="#C7C7CC" BorderThickness="1.5" Background="#FFFFFF"
                                 VerticalAlignment="Center" SnapsToDevicePixels="True">
                             <Path x:Name="checkMark" Data="M3.5,9.5 L7.2,13.2 L14.5,5.5"
@@ -214,7 +318,65 @@
         </Setter>
     </Style>
 
-    <!-- Apple macOS / iOS Segmented Control Item (Floating White Pill inside #EFEFF4 Track) -->
+    <!-- Apple macOS / iOS Pill Toggle Switch (Label on Left, Sliding Pill Knob on Right) -->
+    <Style x:Key="AppleToggleSwitchStyle" TargetType="CheckBox">
+        <Setter Property="FontFamily" Value="{StaticResource AppleFontText}" />
+        <Setter Property="Foreground" Value="{StaticResource BrushNavy}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Grid Background="Transparent" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0" />
+
+                        <Border x:Name="switchTrack" Grid.Column="1"
+                                Width="34" Height="20" CornerRadius="10"
+                                Background="#E5E5EA" VerticalAlignment="Center"
+                                SnapsToDevicePixels="True">
+                            <Border x:Name="switchKnob"
+                                    Width="16" Height="16" CornerRadius="8"
+                                    Background="#FFFFFF"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Margin="2,0,0,0"
+                                    Effect="{StaticResource EffectSwitchKnobShadow}" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="switchTrack" Property="Background" Value="{StaticResource BrushPrimary}" />
+                            <Setter TargetName="switchKnob" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="switchKnob" Property="Margin" Value="0,0,2,0" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsChecked" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="switchTrack" Property="Background" Value="#D6D6DC" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- =================================================================== -->
+    <!-- SEGMENTED CONTROL, TEXTBOX, SLIDER & PROGRESS BAR                   -->
+    <!-- =================================================================== -->
+
+    <!-- Apple macOS / iOS Segmented Control Item -->
     <Style x:Key="SegmentedRadioButtonStyle" TargetType="RadioButton">
         <Setter Property="FontFamily" Value="{StaticResource AppleFontText}" />
         <Setter Property="Background" Value="Transparent" />
@@ -222,7 +384,7 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="28" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -234,14 +396,12 @@
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0" />
                     </Border>
                     <ControlTemplate.Triggers>
-                        <!-- Checked State: Crisp White Floating Pill -->
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="border" Property="Background" Value="#FFFFFF" />
                             <Setter Property="Foreground" Value="#1D1D1F" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter TargetName="border" Property="Effect" Value="{StaticResource EffectSegmentActiveShadow}" />
                         </Trigger>
-                        <!-- Hover State when unchecked -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />
@@ -249,7 +409,6 @@
                             </MultiTrigger.Conditions>
                             <Setter Property="Foreground" Value="#1D1D1F" />
                         </MultiTrigger>
-                        <!-- Disabled State -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="border" Property="Opacity" Value="0.5" />
                             <Setter Property="Cursor" Value="Arrow" />
@@ -267,8 +426,9 @@
         <Setter Property="Foreground" Value="#1D1D1F" />
         <Setter Property="BorderBrush" Value="#E5E5EA" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="Padding" Value="11,7" />
         <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="CaretBrush" Value="#0071E3" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -289,6 +449,57 @@
                             <Setter TargetName="border" Property="Opacity" Value="0.55" />
                         </Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Apple Minimal Slider -->
+    <Style x:Key="AppleSliderThumbStyle" TargetType="Thumb">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="#FFFFFF" BorderBrush="#0071E3" BorderThickness="2" CornerRadius="9"
+                            Effect="{StaticResource EffectSwitchKnobShadow}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AppleSliderStyle" TargetType="Slider">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid VerticalAlignment="Center">
+                        <Border Height="4" CornerRadius="2" Background="#E5E5EA" VerticalAlignment="Center" />
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Height="4" CornerRadius="2" Background="#0071E3" VerticalAlignment="Center" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Style="{StaticResource AppleSliderThumbStyle}" />
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

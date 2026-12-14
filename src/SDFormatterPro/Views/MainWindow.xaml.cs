@@ -63,17 +63,18 @@ public partial class MainWindow : Window
     {
         Rect workArea = SystemParameters.WorkArea;
 
-        double targetWidth = Math.Min(1060, Math.Floor(workArea.Width * 0.78));
-        double targetHeight = Math.Min(650, Math.Floor(workArea.Height * 0.76));
+        // Balanced dimensions: tall enough so Resumen never needs a scrollbar, yet compact & airy on screen
+        double targetWidth = Math.Min(1100, Math.Floor(workArea.Width * 0.80));
+        double targetHeight = Math.Min(680, Math.Floor(workArea.Height * 0.82));
 
-        Width = Math.Max(MinWidth, Math.Min(targetWidth, workArea.Width - 40));
-        Height = Math.Max(MinHeight, Math.Min(targetHeight, workArea.Height - 60));
+        Width = Math.Max(MinWidth, Math.Min(targetWidth, workArea.Width - 36));
+        Height = Math.Max(MinHeight, Math.Min(targetHeight, workArea.Height - 48));
 
         double freeHorizontal = Math.Max(0, workArea.Width - Width);
         double freeVertical = Math.Max(0, workArea.Height - Height);
 
         Left = workArea.Left + Math.Round(freeHorizontal * 0.50);
-        Top = workArea.Top + Math.Round(Math.Max(Math.Min(72, freeVertical * 0.50), freeVertical * 0.56));
+        Top = workArea.Top + Math.Round(Math.Max(Math.Min(64, freeVertical * 0.50), freeVertical * 0.55));
     }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
