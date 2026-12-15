@@ -430,7 +430,15 @@ public class MainViewModel : ViewModelBase
                         device.SafetyStatus != DeviceSafetyStatus.ProtectedInternal &&
                         device.SafetyStatus != DeviceSafetyStatus.ProtectedSystem &&
                         device.SafetyStatus != DeviceSafetyStatus.ProtectedBoot)
+                    .OrderBy(device => DeviceInfo.NormalizeDriveLetter(device.DriveLetter), StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(device => device.PhysicalDiskNumber)
+                    .ThenBy(device => device.PortNumber)
                     .ToList();
+
+                for (int idx = 0; idx < visibleDevices.Count; idx++)
+                {
+                    visibleDevices[idx].PortNumber = idx + 1;
+                }
 
                 var incomingKeys = visibleDevices
                     .Select(d => d.GetHardwareKey())
@@ -492,6 +500,22 @@ public class MainViewModel : ViewModelBase
                             }
                         };
                         Devices.Add(cardVm);
+                    }
+                }
+
+                // 3. Ensure grid order always matches sorted DriveLetter / PortNumber order
+                var orderedCards = Devices
+                    .OrderBy(c => DeviceInfo.NormalizeDriveLetter(c.DriveLetter), StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(c => c.Device.PhysicalDiskNumber)
+                    .ThenBy(c => c.PortNumber)
+                    .ToList();
+
+                for (int targetIndex = 0; targetIndex < orderedCards.Count; targetIndex++)
+                {
+                    int currentIndex = Devices.IndexOf(orderedCards[targetIndex]);
+                    if (currentIndex != targetIndex && currentIndex >= 0)
+                    {
+                        Devices.Move(currentIndex, targetIndex);
                     }
                 }
 
@@ -837,7 +861,7 @@ public class MainViewModel : ViewModelBase
             "SD Formatter Pro\n\n" +
             "Herramienta minimalista y segura para el formateo simultáneo de múltiples tarjetas SD y microSD.\n\n" +
             "Tecnología y seguridad:\n" +
-            "• Motor nativo Win32 (FMIFS) sin procesos externos.\n" +
+            "• Formateador nativo de Windows (format.com) con aislamiento por proceso.\n" +
             "• Bloqueo estricto de discos internos, arranque y unidades del sistema.\n" +
             "• Vaciado de caché NAND y extracción segura opcional al finalizar.",
             "Acerca de SD Formatter Pro",

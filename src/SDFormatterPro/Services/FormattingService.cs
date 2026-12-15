@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using SDFormatterPro.Models;
@@ -19,6 +22,12 @@ public interface IFormattingService
 
 public class FormattingService : IFormattingService
 {
+    private static readonly Regex PercentRegex = new(@"(\d{1,3})\s*%", RegexOptions.Compiled);
+    private static readonly HashSet<string> AllowedFileSystems = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "FAT32", "exFAT", "NTFS"
+    };
+
     private readonly ISafetyValidationService _safetyValidator;
     private readonly IDeviceDetectionService _deviceDetector;
     private readonly ILoggingService _logger;
@@ -111,17 +120,22 @@ public class FormattingService : IFormattingService
             return await ExecuteDryRunAsync(targetDevice, options, resolvedFs, volumeLabel, progress, stopwatch, cancellationToken);
         }
 
-        // 3. NATIVE WIN32 FMIFS FORMATTING EXECUTION (Zero PowerShell overhead, zero command injection)
+        // 3. ISOLATED NATIVE WINDOWS FORMATTER (format.com + Format-Volume fallback)
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (string.IsNullOrEmpty(normalizedDrive))
+            if (string.IsNullOrEmpty(normalizedDrive) || !char.IsAsciiLetter(normalizedDrive[0]))
             {
                 return FormatResult.Failed("Sin letra de unidad asignada", stopwatch.Elapsed);
             }
 
-            char driveChar = normalizedDrive[0];
+            if (!AllowedFileSystems.Contains(resolvedFs))
+            {
+                return FormatResult.Failed($"Sistema de archivos no válido: {resolvedFs}", stopwatch.Elapsed);
+            }
+
+            char driveChar = char.ToUpperInvariant(normalizedDrive[0]);
 
             progress.Report(new FormatProgressInfo
             {
@@ -130,41 +144,16 @@ public class FormattingService : IFormattingService
                 StepMessage = $"Formateando {resolvedFs}..."
             });
 
-            int lastReportedPct = 20;
-            var outcome = await Task.Run(() =>
-                NativeStorageInterop.FormatVolumeNative(
-                    driveChar,
-                    resolvedFs,
-                    volumeLabel,
-                    options.QuickFormat,
-                    nativePct =>
-                    {
-                        // Map native 0..100% into 20..82% UI range (leaving 82..100% for verification & flush)
-                        int mapped = 20 + (int)Math.Round(nativePct * 0.62);
-                        if (mapped > lastReportedPct)
-                        {
-                            lastReportedPct = mapped;
-                            progress.Report(new FormatProgressInfo
-                            {
-                                Percentage = mapped,
-                                Status = FormatJobStatus.Formatting,
-                                StepMessage = $"Formateando {resolvedFs} ({mapped}%)..."
-                            });
-                        }
-                    },
-                    cancellationToken),
+            var (success, rawError) = await ExecuteProcessIsolatedFormatAsync(
+                driveChar,
+                resolvedFs,
+                volumeLabel,
+                options.QuickFormat,
+                progress,
                 cancellationToken);
 
-            if (outcome.WasCancelled)
+            if (!success)
             {
-                throw new OperationCanceledException(cancellationToken);
-            }
-
-            if (!outcome.Success)
-            {
-                string err = outcome.ErrorMessage ?? "Error al formatear";
-                _logger.Error($"Native FMIFS FormatEx failed on {normalizedDrive}: {err}");
-
                 if (!Directory.Exists($"{driveChar}:\\"))
                 {
                     progress.Report(new FormatProgressInfo
@@ -177,25 +166,17 @@ public class FormattingService : IFormattingService
                     return FormatResult.Failed("Dispositivo desconectado durante el formato", stopwatch.Elapsed);
                 }
 
+                string friendlyError = MapWindowsFormatError(rawError, resolvedFs);
+                _logger.Error($"Formatting failed on {normalizedDrive}: {friendlyError} | Raw: {rawError}");
+
                 progress.Report(new FormatProgressInfo
                 {
                     Percentage = 0,
                     Status = FormatJobStatus.Failed,
-                    StepMessage = err
+                    StepMessage = friendlyError
                 });
-                RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, err, false);
-                return FormatResult.Failed(err, stopwatch.Elapsed);
-            }
-
-            // Quick format completes instantly in FMIFS; show smooth transition into verification
-            if (lastReportedPct < 75)
-            {
-                progress.Report(new FormatProgressInfo
-                {
-                    Percentage = 75,
-                    Status = FormatJobStatus.Formatting,
-                    StepMessage = $"Tabla {resolvedFs} creada..."
-                });
+                RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, friendlyError, false);
+                return FormatResult.Failed(friendlyError, stopwatch.Elapsed);
             }
 
             // 4. POST-FORMAT VERIFICATION & NAND CACHE FLUSH
@@ -287,6 +268,208 @@ public class FormattingService : IFormattingService
             RecordHistory(targetDevice, resolvedFs, false, stopwatch.Elapsed.TotalSeconds, ex.Message, false);
             return FormatResult.Failed(ex.Message, stopwatch.Elapsed);
         }
+    }
+
+    private async Task<(bool Success, string Output)> ExecuteProcessIsolatedFormatAsync(
+        char driveChar,
+        string resolvedFs,
+        string sanitizedLabel,
+        bool quickFormat,
+        IProgress<FormatProgressInfo> progress,
+        CancellationToken cancellationToken)
+    {
+        // Primary: native Windows format.com isolated per-volume process
+        string formatExe = Path.Combine(Environment.SystemDirectory, "format.com");
+        if (File.Exists(formatExe))
+        {
+            var formatInfo = new ProcessStartInfo
+            {
+                FileName = formatExe,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            formatInfo.ArgumentList.Add($"{driveChar}:");
+            formatInfo.ArgumentList.Add($"/FS:{resolvedFs}");
+            formatInfo.ArgumentList.Add($"/V:{sanitizedLabel}");
+            if (quickFormat)
+            {
+                formatInfo.ArgumentList.Add("/Q");
+            }
+            formatInfo.ArgumentList.Add("/X");
+            formatInfo.ArgumentList.Add("/Y");
+
+            var (exitCode, output) = await RunProcessWithProgressAsync(
+                formatInfo,
+                resolvedFs,
+                progress,
+                cancellationToken);
+
+            if (exitCode == 0)
+            {
+                return (true, output);
+            }
+
+            if (cancellationToken.IsCancellationRequested || !Directory.Exists($"{driveChar}:\\"))
+            {
+                return (false, output);
+            }
+
+            _logger.Warn($"format.com returned exit code {exitCode} for {driveChar}: — retrying via Format-Volume. Output: {output}");
+        }
+
+        // Fallback: Windows Storage PowerShell Format-Volume using strict ArgumentList (no injection)
+        progress.Report(new FormatProgressInfo
+        {
+            Percentage = 45,
+            Status = FormatJobStatus.Formatting,
+            StepMessage = $"Formateando {resolvedFs}..."
+        });
+
+        var psInfo = new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        psInfo.ArgumentList.Add("-NoProfile");
+        psInfo.ArgumentList.Add("-NonInteractive");
+        psInfo.ArgumentList.Add("-ExecutionPolicy");
+        psInfo.ArgumentList.Add("Bypass");
+        psInfo.ArgumentList.Add("-Command");
+        psInfo.ArgumentList.Add(
+            $"Format-Volume -DriveLetter '{driveChar}' -FileSystem '{resolvedFs}' -NewFileSystemLabel '{sanitizedLabel}' -Full:{(quickFormat ? "$false" : "$true")} -Force -Confirm:$false");
+
+        var (psExitCode, psOutput) = await RunProcessWithProgressAsync(
+            psInfo,
+            resolvedFs,
+            progress,
+            cancellationToken);
+
+        return (psExitCode == 0, psOutput);
+    }
+
+    private static async Task<(int ExitCode, string Output)> RunProcessWithProgressAsync(
+        ProcessStartInfo startInfo,
+        string resolvedFs,
+        IProgress<FormatProgressInfo> progress,
+        CancellationToken cancellationToken)
+    {
+        var outputBuilder = new StringBuilder();
+        var outputLock = new object();
+        int lastPct = 20;
+
+        using var process = new Process { StartInfo = startInfo };
+
+        void HandleLine(string? line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return;
+
+            lock (outputLock)
+            {
+                outputBuilder.AppendLine(line.Trim());
+            }
+
+            var match = PercentRegex.Match(line);
+            if (match.Success && int.TryParse(match.Groups[1].Value, out int parsed))
+            {
+                int mapped = 20 + (int)Math.Round(Math.Clamp(parsed, 0, 100) * 0.62);
+                if (mapped > lastPct)
+                {
+                    lastPct = mapped;
+                    progress.Report(new FormatProgressInfo
+                    {
+                        Percentage = mapped,
+                        Status = FormatJobStatus.Formatting,
+                        StepMessage = $"Formateando {resolvedFs} ({mapped}%)..."
+                    });
+                }
+            }
+        }
+
+        process.OutputDataReceived += (_, e) => HandleLine(e.Data);
+        process.ErrorDataReceived += (_, e) => HandleLine(e.Data);
+
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        try
+        {
+            while (!process.HasExited)
+            {
+                await Task.Delay(300, cancellationToken);
+                if (!process.HasExited && lastPct < 80)
+                {
+                    lastPct = Math.Min(80, lastPct + 5);
+                    progress.Report(new FormatProgressInfo
+                    {
+                        Percentage = lastPct,
+                        Status = FormatJobStatus.Formatting,
+                        StepMessage = $"Formateando {resolvedFs} ({lastPct}%)..."
+                    });
+                }
+            }
+
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch
+            {
+                // Ignore race when process exits simultaneously
+            }
+            throw;
+        }
+
+        lock (outputLock)
+        {
+            return (process.ExitCode, outputBuilder.ToString().Trim());
+        }
+    }
+
+    private static string MapWindowsFormatError(string rawOutput, string resolvedFs)
+    {
+        if (string.IsNullOrWhiteSpace(rawOutput))
+        {
+            return "Error al formatear en Windows";
+        }
+
+        string lower = rawOutput.ToLowerInvariant();
+
+        if (lower.Contains("write protected") || lower.Contains("protegid") || lower.Contains("sólo lectura") || lower.Contains("solo lectura"))
+        {
+            return "🔒 Protegida contra escritura";
+        }
+
+        if (lower.Contains("in use") || lower.Contains("en uso") || lower.Contains("used by another") || lower.Contains("lock"))
+        {
+            return "Memoria en uso por otra ventana";
+        }
+
+        if (lower.Contains("access is denied") || lower.Contains("acceso denegado") || lower.Contains("elevation") || lower.Contains("privilege"))
+        {
+            return "Permisos de administrador insuficientes";
+        }
+
+        if (lower.Contains("too big") || lower.Contains("demasiado grande") || lower.Contains("size") || lower.Contains("32"))
+        {
+            return string.Equals(resolvedFs, "FAT32", StringComparison.OrdinalIgnoreCase)
+                ? "FAT32 máx. 32 GB en Windows (usa AUTO)"
+                : $"Capacidad incompatible con {resolvedFs}";
+        }
+
+        return "Error al formatear";
     }
 
     private async Task<bool> VerifyFormattedVolumeAsync(char driveLetterChar, string expectedFs, CancellationToken cancellationToken)

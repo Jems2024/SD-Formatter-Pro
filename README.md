@@ -8,7 +8,7 @@
 
 * **Formateo por Lotes Escalable:** Diseñado para formatear simultáneamente lotes de 10, 20, 30 o más tarjetas de memoria a través de lectores USB y hubs.
 * **Procesamiento Concurrente Controlado:** Ejecución en paralelo con límite configurable (`MaxParallelFormats = 4` por defecto) mediante `SemaphoreSlim` para no saturar los concentradores USB.
-* **Motor Nativo Win32 (`FMIFS.dll`):** Formateo directo mediante la API nativa `FormatEx` de Windows sin lanzar procesos `powershell.exe` externos, con progreso real y cancelación instantánea limpia.
+* **Motor Nativo Aislado por Proceso (`format.com` + respaldo `Format-Volume`):** Formateo seguro por volumen en paralelo mediante procesos nativos independientes sin contención entre tarjetas, con lectura de progreso y terminación limpia al cancelar.
 * **Extracción Segura Automática:** Vaciado de caché física (`FlushFileBuffers`) y opción de desmontaje/expulsión segura (`FSCTL_LOCK_VOLUME` + `IOCTL_STORAGE_EJECT_MEDIA`) dejando las tarjetas en estado **`✓ Lista para retirar`**.
 * **Auto-numeración de Lotes (`01, 02…`):** Etiquetado correlativo opcional (ej. `BODA_01`, `BODA_02`…) con sanitización y ajuste automático de longitud (`11` caracteres en `FAT32`, `15` en `exFAT`).
 * **Detección Automática en Caliente (Hot-Swap Reactivo):** Escucha eventos nativos de Windows (`WM_DEVICECHANGE`) con *debounce* inteligente para detectar inserciones y extracciones al instante con consumo de CPU casi nulo en reposo.
